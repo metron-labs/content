@@ -1,0 +1,123 @@
+id: Flare - Issue Finding Enrichment
+version: -1
+name: Flare - Issue Finding Enrichment
+description: Runs when a Flare Event issue is opened. Populates Flare Finding layout fields from the ingested flare_events_raw dataset row.
+starttaskid: "0"
+fromversion: 8.15.0
+marketplaces:
+- marketplacev2
+- platform
+supportedModules:
+- xsiam
+tasks:
+  "0":
+    id: "0"
+    taskid: 9a910aff-a212-4785-b773-04afc8671fb5
+    type: start
+    task:
+      id: 9a910aff-a212-4785-b773-04afc8671fb5
+      version: -1
+      name: ""
+      description: ""
+      iscommand: false
+      brand: ""
+    nexttasks:
+      '#none#':
+      - "1"
+    separatecontext: false
+    continueonerrortype: ""
+    view: |-
+      {
+        "position": {
+          "x": 450,
+          "y": 50
+        }
+      }
+    note: false
+    timertriggers: []
+    ignoreworker: false
+    skipunavailable: false
+    quietmode: 0
+    isoversize: false
+    isautoswitchedtoquietmode: false
+  "1":
+    id: "1"
+    taskid: a4fb8cc7-4af1-47d1-af49-5343e04aee13
+    type: regular
+    task:
+      id: a4fb8cc7-4af1-47d1-af49-5343e04aee13
+      version: -1
+      name: Populate Flare Finding fields
+      description: Prepares Flare DAP fields via the integration, then writes them with setIssue (automation wrapper).
+      script: '|||FlarePopulateDAPFindingFields'
+      type: regular
+      iscommand: true
+      brand: ""
+    nexttasks:
+      '#none#':
+      - "2"
+    scriptarguments:
+      incident_id:
+        simple: ${incident.id}
+      alert_name:
+        simple: ${incident.name}
+      fetch_full_event:
+        simple: "true"
+    separatecontext: false
+    continueonerrortype: ""
+    view: |-
+      {
+        "position": {
+          "x": 450,
+          "y": 220
+        }
+      }
+    note: false
+    timertriggers: []
+    ignoreworker: false
+    skipunavailable: false
+    quietmode: 0
+    isoversize: false
+    isautoswitchedtoquietmode: false
+  "2":
+    id: "2"
+    taskid: 4cbdf45a-4d4a-44bb-9dab-ee1121d7bb5a
+    type: title
+    task:
+      id: 4cbdf45a-4d4a-44bb-9dab-ee1121d7bb5a
+      version: -1
+      name: Done
+      description: ""
+      type: title
+      iscommand: false
+      brand: ""
+    separatecontext: false
+    continueonerrortype: ""
+    view: |-
+      {
+        "position": {
+          "x": 450,
+          "y": 390
+        }
+      }
+    note: false
+    timertriggers: []
+    ignoreworker: false
+    skipunavailable: false
+    quietmode: 0
+    isoversize: false
+    isautoswitchedtoquietmode: false
+view: |-
+  {
+    "linkLabelsPosition": {},
+    "paper": {
+      "dimensions": {
+        "height": 440,
+        "width": 500,
+        "x": 450,
+        "y": 50
+      }
+    }
+  }
+inputs: []
+outputs: []

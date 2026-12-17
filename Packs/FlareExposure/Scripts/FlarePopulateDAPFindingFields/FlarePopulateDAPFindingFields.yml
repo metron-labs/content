@@ -1,0 +1,38 @@
+args:
+- description: XSIAM issue id. Defaults to the current issue.
+  name: incident_id
+- description: Issue name (Flare - Event - instance - event UID). Defaults to the current issue name.
+  name: alert_name
+- auto: PREDEFINED
+  defaultValue: 'true'
+  description: When true, call the Flare full-event API if the integration snapshot is missing.
+  name: fetch_full_event
+  predefined:
+  - 'true'
+  - 'false'
+- description: Flare integration instance name (for example flare-events-14). Passed as `using` to the integration command.
+  name: flare_instance
+comment: Prepares Flare Finding layout fields via the Flare integration, then writes only missing values with setIssue (customFields). Safe to re-run; preserves severity and username from correlation.
+commonfields:
+  id: FlarePopulateDAPFindingFields
+  version: -1
+dockerimage: demisto/python3:3.12.12.5490952
+enabled: true
+name: FlarePopulateDAPFindingFields
+runas: DBotWeakRole
+script: ''
+scripttarget: 0
+subtype: python3
+tags:
+- Flare
+- DAP
+type: python
+fromversion: 8.15.0
+marketplaces:
+- marketplacev2
+- platform
+supportedModules:
+- xsiam
+tests:
+- No tests (auto formatted)
+runonce: false

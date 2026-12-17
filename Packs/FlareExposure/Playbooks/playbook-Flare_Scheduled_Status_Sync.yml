@@ -1,0 +1,148 @@
+id: Flare - Scheduled Status Sync
+version: -1
+name: Flare - Scheduled Status Sync
+description: Scheduled Flare to Cortex XSIAM status synchronization. Run it from a Job every 24 hours. Refreshes the Remediated and Ignored Flare event UID lists of every enabled Flare instance, then resolves the New or In Progress DAP issues whose contributing events are all Remediated or Ignored.
+starttaskid: "0"
+fromversion: 8.15.0
+marketplaces:
+- marketplacev2
+- platform
+supportedModules:
+- xsiam
+tasks:
+  "0":
+    id: "0"
+    taskid: 87986db7-d718-49e1-9011-8a3daab843b3
+    type: start
+    task:
+      id: 87986db7-d718-49e1-9011-8a3daab843b3
+      version: -1
+      name: ""
+      description: ""
+      iscommand: false
+      brand: ""
+    nexttasks:
+      '#none#':
+      - "1"
+    separatecontext: false
+    continueonerrortype: ""
+    view: |-
+      {
+        "position": {
+          "x": 450,
+          "y": 50
+        }
+      }
+    note: false
+    timertriggers: []
+    ignoreworker: false
+    skipunavailable: false
+    quietmode: 0
+    isoversize: false
+    isautoswitchedtoquietmode: false
+  "1":
+    id: "1"
+    taskid: 8d9dfb6e-ee6e-49a9-987c-0c92e38474db
+    type: regular
+    task:
+      id: 8d9dfb6e-ee6e-49a9-987c-0c92e38474db
+      version: -1
+      name: Synchronize Flare statuses
+      description: Updates the persisted Remediated and Ignored Flare event UID lists of every enabled Flare instance and resolves the matching DAP issues.
+      script: '|||FlareIssueStatusSync'
+      type: regular
+      iscommand: true
+      brand: ""
+    nexttasks:
+      '#none#':
+      - "3"
+    separatecontext: false
+    continueonerrortype: ""
+    view: |-
+      {
+        "position": {
+          "x": 450,
+          "y": 220
+        }
+      }
+    note: false
+    timertriggers: []
+    ignoreworker: false
+    skipunavailable: false
+    quietmode: 0
+    isoversize: false
+    isautoswitchedtoquietmode: false
+  "3":
+    id: "3"
+    taskid: b4c817ba-8824-4014-a6cb-cac91c799e53
+    type: regular
+    task:
+      id: b4c817ba-8824-4014-a6cb-cac91c799e53
+      version: -1
+      name: Close the job investigation
+      description: Closes the investigation that the scheduled job opened, so the job shows as completed.
+      script: Builtin|||closeInvestigation
+      type: regular
+      iscommand: true
+      brand: Builtin
+    nexttasks:
+      '#none#':
+      - "2"
+    separatecontext: false
+    continueonerrortype: ""
+    view: |-
+      {
+        "position": {
+          "x": 450,
+          "y": 390
+        }
+      }
+    note: false
+    timertriggers: []
+    ignoreworker: false
+    skipunavailable: false
+    quietmode: 0
+    isoversize: false
+    isautoswitchedtoquietmode: false
+  "2":
+    id: "2"
+    taskid: 5726fca2-3fab-47f5-bf60-ac81f76b6164
+    type: title
+    task:
+      id: 5726fca2-3fab-47f5-bf60-ac81f76b6164
+      version: -1
+      name: Done
+      description: ""
+      type: title
+      iscommand: false
+      brand: ""
+    separatecontext: false
+    continueonerrortype: ""
+    view: |-
+      {
+        "position": {
+          "x": 450,
+          "y": 560
+        }
+      }
+    note: false
+    timertriggers: []
+    ignoreworker: false
+    skipunavailable: false
+    quietmode: 0
+    isoversize: false
+    isautoswitchedtoquietmode: false
+view: |-
+  {
+    "linkLabelsPosition": {},
+    "paper": {
+      "dimensions": {
+        "height": 580,
+        "width": 500,
+        "x": 450,
+        "y": 50
+      }
+    }
+  }
+inputs: []
+outputs: []

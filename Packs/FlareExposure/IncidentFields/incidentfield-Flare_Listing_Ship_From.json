@@ -1,0 +1,33 @@
+{
+    "version": -1,
+    "ownerOnly": false,
+    "closeForm": false,
+    "editForm": true,
+    "required": false,
+    "neverSetAsRequired": false,
+    "isReadOnly": false,
+    "useAsKpi": false,
+    "locked": false,
+    "system": false,
+    "content": true,
+    "group": 0,
+    "hidden": false,
+    "associatedTypes": [
+        "Flare Issue"
+    ],
+    "associatedToAll": true,
+    "unmapped": false,
+    "unsearchable": false,
+    "caseInsensitive": true,
+    "sla": 0,
+    "threshold": 72,
+    "fromVersion": "8.4.0",
+    "supportedModules": [
+        "xsiam"
+    ],
+    "type": "shortText",
+    "id": "incident_flarelistingshipfrom",
+    "name": "Flare Listing Ship From",
+    "cliName": "flarelistingshipfrom",
+    "description": "Flare Flare Finding field from event flare_listing_ship_from."
+}

@@ -1,0 +1,33 @@
+{
+    "id": "incident_flarefulleventtype",
+    "version": -1,
+    "name": "Flare Full Event Type",
+    "ownerOnly": false,
+    "description": "Flare Issue field from full_event_type.",
+    "cliName": "flarefulleventtype",
+    "type": "shortText",
+    "closeForm": false,
+    "editForm": true,
+    "required": false,
+    "neverSetAsRequired": false,
+    "isReadOnly": false,
+    "useAsKpi": false,
+    "locked": false,
+    "system": false,
+    "content": true,
+    "group": 0,
+    "hidden": false,
+    "associatedTypes": [
+        "Flare Issue"
+    ],
+    "associatedToAll": true,
+    "unmapped": false,
+    "unsearchable": false,
+    "caseInsensitive": true,
+    "sla": 0,
+    "threshold": 72,
+    "fromVersion": "8.4.0",
+    "supportedModules": [
+        "xsiam"
+    ]
+}

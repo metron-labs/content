@@ -1,0 +1,24 @@
+{
+    "trigger_id": "e8f9a0b1c2d344567890abcdef123456",
+    "playbook_id": "Flare - Issue Finding Enrichment",
+    "is_active": true,
+    "suggestion_reason": "Automatically populate Flare Finding layout fields when a Flare - Event correlation issue is opened.",
+    "description": "Runs Flare - Issue Finding Enrichment automatically on DAP correlation issues whose name contains Flare - Event and description contains Direct Alert Promotion.",
+    "trigger_name": "Flare Finding Field Population",
+    "alerts_filter": {
+        "filter": {
+            "AND": [
+                {
+                    "SEARCH_FIELD": "alert_name",
+                    "SEARCH_TYPE": "CONTAINS",
+                    "SEARCH_VALUE": "Flare - Event"
+                },
+                {
+                    "SEARCH_FIELD": "alert_description",
+                    "SEARCH_TYPE": "CONTAINS",
+                    "SEARCH_VALUE": "Direct Alert Promotion"
+                }
+            ]
+        }
+    }
+}

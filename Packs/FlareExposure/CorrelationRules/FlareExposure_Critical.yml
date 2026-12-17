@@ -1,33 +1,51 @@
 alert_category: OTHER
-alert_description: $xdm.event.description
+alert_description: $event_description
 alert_fields:
   actor_effective_username: xdm.target.resource.name
-  agent_hostname: xdm.target.domain
-  action_local_ip: xdm.target.ipv4
+  action_file_name: summary_identifier
+  agent_hostname: target_domain
+  action_local_ip: target_ipv4
+  action_remote_ip: target_ipv6
+  fw_url_domain: target_url
   user_agent: xdm.observer.name
-alert_name: Flare - Critical. Instance $xdm.observer.name
+# Do not edit the alert_name
+alert_name: Flare - Critical Events - $xdm.observer.name
 crontab: '*/10 * * * *'
 dataset: alerts
-description: Every 10 minutes, opens one alert for each critical Flare event stored in the last 24 hours. Alerts that share a Flare identifier use the same actor, so XSIAM can group them into one case.
+description: Every 10 minutes, opens one issue for each Flare identifier that has critical events in the last 24 hours. The issue description summarizes shared metadata for the group. The drill-down reads the same rows from the dataset. A later event with the same identifier does not open a second issue during the suppression window. XSIAM does not append that later event to the original issue. The event stays in the dataset. This rule does not remove it, so another rule can match it. These five rules filter different severities, so one event matches one rule. Issues that share the actor can be grouped into one case by XSIAM. This pack does not create cases.
 drilldown_query_timeframe: ALERT
 execution_mode: SCHEDULED
 global_rule_id: 7c2a1e4b-6d58-4a1f-9c33-0e5b8a1d4f21
 investigation_query_link: 'datamodel dataset = flare_events_raw
 
-  | filter xdm.target.resource.id = $xdm.target.resource.id'
+
+  | filter coalesce(xdm.event.outcome, "") != "dap" and xdm.alert.severity = "critical" and xdm.target.resource.name = $xdm.target.resource.name and xdm.observer.name = $xdm.observer.name
+
+  | fields xdm.event.id, xdm.event.type, xdm.event.description, xdm.target.resource.id, xdm.target.resource.name, xdm.target.resource.type, xdm.target.user.username, xdm.target.domain, xdm.target.ipv4, xdm.target.ipv6, xdm.target.url, xdm.alert.name, xdm.alert.severity, xdm.alert.subcategory, xdm.event.outcome, xdm.observer.name'
 mapping_strategy: CUSTOM
 mitre_defs: {}
-name: Flare - Critical
+name: Flare - Critical Events
 search_window: 24 hours
 severity: SEV_050_CRITICAL
 suppression_duration: 24 hours
 suppression_enabled: true
-suppression_fields: xdm.event.id
+suppression_fields: xdm.target.resource.name|xdm.observer.name
+supportedModules:
+- xsiam
 user_defined_category: null
 user_defined_severity: null
 xql_query: 'datamodel dataset = flare_events_raw
 
+
+  | filter coalesce(xdm.event.outcome, "") != "dap"
+
   | filter xdm.alert.severity = "critical"
 
-  | fields xdm.event.id, xdm.event.type, xdm.event.description, xdm.target.resource.id, xdm.target.resource.name, xdm.target.user.username, xdm.target.domain, xdm.target.ipv4, xdm.target.url, xdm.observer.name'
+  | comp count(xdm.event.id) as event_count, values(xdm.event.id) as event_ids, values(xdm.event.type) as event_types, max(xdm.event.type) as event_type, max(xdm.target.domain) as target_domain, min(xdm.target.domain) as target_domain_min, max(xdm.target.ipv4) as target_ipv4, max(xdm.target.ipv6) as target_ipv6, max(xdm.target.url) as target_url, max(xdm.target.resource.name) as summary_identifier  by xdm.target.resource.name, xdm.observer.name
+
+  | alter target_domain = if(target_domain = target_domain_min and target_domain != "", target_domain, null), target_ipv6 = if(target_ipv6 != "", target_ipv6, null), target_ipv4 = if(target_ipv4 != "" and target_ipv4 != "0.0.0.0", target_ipv4, null), target_url = if(event_count = 1 and target_url != "", target_url, null)
+
+  | alter event_description = concat("Flare Exposure Summary", """\n""", "Flare Issue Mode : Correlation", """\n""", "Identifier: ", summary_identifier, """\n""", "Instance: ", xdm.observer.name, """\n""", "Severity: Critical", """\n""", "Event count: ", to_string(event_count))
+
+  | filter event_count > 0'
 fromversion: 8.15.0

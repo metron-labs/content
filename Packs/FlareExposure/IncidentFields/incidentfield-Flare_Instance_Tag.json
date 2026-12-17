@@ -1,0 +1,33 @@
+{
+    "id": "incident_flareinstancetag",
+    "version": -1,
+    "name": "Flare Instance Tag",
+    "ownerOnly": false,
+    "description": "Flare Issue field from flare_instance_tag.",
+    "cliName": "flareinstancetag",
+    "type": "shortText",
+    "closeForm": false,
+    "editForm": true,
+    "required": false,
+    "neverSetAsRequired": false,
+    "isReadOnly": false,
+    "useAsKpi": false,
+    "locked": false,
+    "system": false,
+    "content": true,
+    "group": 0,
+    "hidden": false,
+    "associatedTypes": [
+        "Flare Issue"
+    ],
+    "associatedToAll": true,
+    "unmapped": false,
+    "unsearchable": false,
+    "caseInsensitive": true,
+    "sla": 0,
+    "threshold": 72,
+    "fromVersion": "8.4.0",
+    "supportedModules": [
+        "xsiam"
+    ]
+}

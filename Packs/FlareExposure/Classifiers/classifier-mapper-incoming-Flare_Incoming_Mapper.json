@@ -1,0 +1,128 @@
+{
+    "description": "Maps a fetched Flare exposure event onto structured Flare Issue fields for all supported event types.",
+    "feed": false,
+    "id": "Flare_Incoming_Mapper",
+    "mapping": {
+        "Flare Issue": {
+            "dontMapEventToLabels": true,
+            "internalMapping": {
+                "Details": {
+                    "simple": "issue_description"
+
+                },
+                "Destination IP": {
+                    "simple": "ipv6"
+                },
+                "Domain Name": {
+                    "simple": "domain"
+                },
+                "Email Address": {
+                    "simple": "email"
+                },
+                "Event Type": {
+                    "simple": "event_type"
+                },
+                "Source IP": {
+                    "simple": "ipv4"
+                },
+                "Username": {
+                    "simple": "username"
+                },
+                "name": {
+                    "simple": "issue_name"
+                },
+                "occurred": {
+                    "simple": "matched_at"
+                },
+                "severity": {
+                    "simple": "severity"
+                },
+                "flareeventuid": {
+                    "simple": "flare_event_id"
+                },
+                "Flare Event Type": {
+                    "simple": "event_type"
+                },
+                "Flare Full Event Type": {
+                    "simple": "full_event_type"
+                },
+                "Flare Exposure Category": {
+                    "simple": "flare_category"
+                },
+                "Flare Matched At": {
+                    "simple": "matched_at"
+                },
+                "Flare Estimated Created At": {
+                    "simple": "estimated_created_at"
+                },
+                "Flare Source URL": {
+                    "simple": "source_url"
+                },
+                "Flare Portal URL": {
+                    "simple": "flare_url"
+                },
+                "Flare Grouping Name": {
+                    "simple": "grouping_name"
+                },
+                "Flare Grouping ID": {
+                    "simple": "grouping_id"
+                },
+                "Flare Grouping Key": {
+                    "simple": "grouping_key"
+                },
+                "Flare Identifier Names": {
+                    "simple": "identifier_names"
+                },
+                "Flare Identifier IDs": {
+                    "simple": "identifier_ids"
+                },
+                "Flare Tenant ID": {
+                    "simple": "flare_tenant_id"
+                },
+                "Flare Instance Tag": {
+                    "simple": "flare_instance_tag"
+                },
+                "Flare Issue Mode": {
+                    "simple": "flare_issue_mode"
+                },
+                "Flare Issue Tags": {
+                    "simple": "flare_issue_tags"
+                },
+                "Flare Event Title": {
+                    "simple": "flare_event_title"
+                },
+                "Flare Event Content": {
+                    "simple": "flare_event_content"
+                },
+                "Flare Actor Name": {
+                    "simple": "flare_actor_name"
+                },
+                "Flare Source Highlight": {
+                    "simple": "flare_source_highlight"
+                },
+                "flareraweventlog": {
+                    "simple": "flare_full_event_body"
+                },
+                "Flare Tenant Notes": {
+                    "simple": "flare_tenant_notes"
+                },
+                "Flare Ignored At": {
+                    "simple": "flare_ignored_at"
+                },
+                "Flare Remediated At": {
+                    "simple": "flare_remediated_at"
+                },
+                "Flare Tags": {
+                    "simple": "flare_flare_tags"
+                }
+            }
+        }
+    },
+    "name": "Flare_Incoming_Mapper",
+    "supportedModules": [
+        "xsiam"
+    ],
+    "type": "mapping-incoming",
+    "version": -1,
+    "fromVersion": "6.1.0"
+}

@@ -1,0 +1,33 @@
+{
+    "id": "incident_flareeventstatus",
+    "version": -1,
+    "name": "Flare Event Status",
+    "ownerOnly": false,
+    "description": "Flare event status (open, remediated, ignored, or tenant-reported status).",
+    "cliName": "flareeventstatus",
+    "type": "shortText",
+    "closeForm": false,
+    "editForm": true,
+    "required": false,
+    "neverSetAsRequired": false,
+    "isReadOnly": false,
+    "useAsKpi": false,
+    "locked": false,
+    "system": false,
+    "content": true,
+    "group": 0,
+    "hidden": false,
+    "associatedTypes": [
+        "Flare Issue"
+    ],
+    "associatedToAll": true,
+    "unmapped": false,
+    "unsearchable": false,
+    "caseInsensitive": true,
+    "sla": 0,
+    "threshold": 72,
+    "fromVersion": "8.4.0",
+    "supportedModules": [
+        "xsiam"
+    ]
+}

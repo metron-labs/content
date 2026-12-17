@@ -1,8 +1,9 @@
 {
     "name": "Flare",
-    "description": "Collects Flare threat exposure events into Cortex XSIAM, normalizes them to XDM, and opens one alert per event.",
+    "id": "FlareExposure",
+    "description": "Collects Flare threat exposure events into Cortex XSIAM, normalizes them to XDM, and opens one issue per Flare identifier and severity.",
     "support": "partner",
-    "currentVersion": "1.0.42",
+    "currentVersion": "1.1.1",
     "author": "Flare",
     "url": "https://flare.io",
     "email": "",
@@ -18,8 +19,7 @@
     ],
     "keywords": [
         "flare",
-        "exposure",
-        "leaked credentials"
+        "threat intelligence"
     ],
     "marketplaces": [
         "marketplacev2",

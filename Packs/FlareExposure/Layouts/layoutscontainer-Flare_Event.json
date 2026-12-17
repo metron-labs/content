@@ -1,0 +1,800 @@
+{
+    "description": "Structured investigation layout for Flare Event issues. Dataset-backed scalars on the Flare Finding tab; Flare Raw Event Log shows the full GET /events/{uid} JSON (flare_full_event_body).",
+    "detailsV2": {
+        "tabs": [
+            {
+                "id": "summary",
+                "name": "Legacy Summary",
+                "type": "summary"
+            },
+            {
+                "id": "dapfinding",
+                "name": "Flare Finding",
+                "sections": [
+                    {
+                        "displayType": "ROW",
+                        "h": 4,
+                        "i": "flare-dap-overview",
+                        "isVisible": true,
+                        "items": [
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareissuemode",
+                                "height": 22,
+                                "id": "flare-issue-mode",
+                                "index": 0,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareeventtype",
+                                "height": 22,
+                                "id": "flare-event-type",
+                                "index": 1,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareexposurecategory",
+                                "height": 22,
+                                "id": "flare-exposure-category",
+                                "index": 2,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarefulleventtype",
+                                "height": 22,
+                                "id": "flare-full-event-type",
+                                "index": 3,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "severity",
+                                "height": 22,
+                                "id": "flare-severity",
+                                "index": 4,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareeventstatus",
+                                "height": 22,
+                                "id": "flare-event-status",
+                                "index": 5,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarematchedat",
+                                "height": 22,
+                                "id": "flare-matched-at",
+                                "index": 6,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareestimatedcreatedat",
+                                "height": 22,
+                                "id": "flare-estimated-created",
+                                "index": 7,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareeventuid",
+                                "height": 44,
+                                "id": "flare-event-uid",
+                                "index": 8,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flaretenantid",
+                                "height": 22,
+                                "id": "flare-tenant-id",
+                                "index": 9,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareinstancetag",
+                                "height": 22,
+                                "id": "flare-instance-tag",
+                                "index": 10,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareportalurl",
+                                "height": 22,
+                                "id": "flare-portal-url",
+                                "index": 11,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            }
+                        ],
+                        "name": "Overview",
+                        "w": 1,
+                        "x": 0,
+                        "y": 0
+                    },
+                    {
+                        "displayType": "ROW",
+                        "h": 4,
+                        "i": "flare-dap-identifier",
+                        "isVisible": true,
+                        "items": [
+                            {
+                                "endCol": 2,
+                                "fieldId": "flaregroupingname",
+                                "height": 22,
+                                "id": "flare-grouping-name",
+                                "index": 0,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flaregroupingkey",
+                                "height": 22,
+                                "id": "flare-grouping-key",
+                                "index": 1,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flaregroupingid",
+                                "height": 22,
+                                "id": "flare-grouping-id",
+                                "index": 2,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareidentifiernames",
+                                "height": 22,
+                                "id": "flare-identifier-names",
+                                "index": 3,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareidentifierids",
+                                "height": 22,
+                                "id": "flare-identifier-ids",
+                                "index": 4,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "domain",
+                                "height": 22,
+                                "id": "flare-domain",
+                                "index": 0,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "email",
+                                "height": 22,
+                                "id": "flare-email",
+                                "index": 1,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "username",
+                                "height": 22,
+                                "id": "flare-username",
+                                "index": 2,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "sourceip",
+                                "height": 22,
+                                "id": "flare-ipv4",
+                                "index": 3,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "destinationip",
+                                "height": 22,
+                                "id": "flare-ipv6",
+                                "index": 4,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            }
+                        ],
+                        "name": "Identifiers and Observables",
+                        "w": 1,
+                        "x": 1,
+                        "y": 0
+                    },
+                    {
+                        "displayType": "ROW",
+                        "h": 3,
+                        "i": "flare-dap-event",
+                        "isVisible": true,
+                        "items": [
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareraweventlog",
+                                "height": 88,
+                                "id": "flare-dap-ev-raw-log",
+                                "index": 8,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            }
+                        ],
+                        "name": "Event Details and Raw Log",
+                        "w": 1,
+                        "x": 0,
+                        "y": 2
+                    },
+                    {
+                        "displayType": "ROW",
+                        "h": 3,
+                        "i": "flare-dap-metadata",
+                        "isVisible": true,
+                        "items": [
+                            {
+                                "endCol": 2,
+                                "fieldId": "flaretags",
+                                "height": 22,
+                                "id": "flare-dap-meta-flare-tags",
+                                "index": 0,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareissuetags",
+                                "height": 44,
+                                "id": "flare-dap-meta-issue-tags",
+                                "index": 1,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareremediatedat",
+                                "height": 22,
+                                "id": "flare-dap-meta-remediated",
+                                "index": 2,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareignoredat",
+                                "height": 22,
+                                "id": "flare-dap-meta-ignored",
+                                "index": 0,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flaretenantnotes",
+                                "height": 44,
+                                "id": "flare-dap-meta-notes",
+                                "index": 1,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            }
+                        ],
+                        "name": "Tags and Metadata",
+                        "w": 1,
+                        "x": 1,
+                        "y": 5
+                    },
+                    {
+                        "displayType": "ROW",
+                        "h": 2,
+                        "i": "flare-dap-event-type-details",
+                        "isVisible": true,
+                        "items": [
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareeventdetails",
+                                "height": 110,
+                                "id": "flare-dap-event-details",
+                                "index": 0,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarelistingtitle",
+                                "height": 22,
+                                "id": "flare-dap-listing-title",
+                                "index": 1,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarelistingrawtitle",
+                                "height": 22,
+                                "id": "flare-dap-listing-raw-title",
+                                "index": 2,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarelistingcontent",
+                                "height": 66,
+                                "id": "flare-dap-listing-content",
+                                "index": 3,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarelistingurl",
+                                "height": 22,
+                                "id": "flare-dap-listing-url",
+                                "index": 4,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarelistingprice",
+                                "height": 22,
+                                "id": "flare-dap-listing-price",
+                                "index": 5,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarelistingcurrency",
+                                "height": 22,
+                                "id": "flare-dap-listing-currency",
+                                "index": 6,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarelistingactorname",
+                                "height": 22,
+                                "id": "flare-dap-listing-actor-name",
+                                "index": 7,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarelistingactorid",
+                                "height": 22,
+                                "id": "flare-dap-listing-actor-id",
+                                "index": 8,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarelistingclassification",
+                                "height": 22,
+                                "id": "flare-dap-listing-classification",
+                                "index": 9,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarelistingcontextcategory",
+                                "height": 22,
+                                "id": "flare-dap-listing-context-category",
+                                "index": 10,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarelistingshipfrom",
+                                "height": 22,
+                                "id": "flare-dap-listing-ship-from",
+                                "index": 11,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarelistingshipto",
+                                "height": 22,
+                                "id": "flare-dap-listing-ship-to",
+                                "index": 12,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarelistingsourceidentifiers",
+                                "height": 22,
+                                "id": "flare-dap-listing-source-identifiers",
+                                "index": 13,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarecredentialemails",
+                                "height": 22,
+                                "id": "flare-dap-cred-emails",
+                                "index": 14,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarecredentialusernames",
+                                "height": 22,
+                                "id": "flare-dap-cred-usernames",
+                                "index": 15,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarecredentialdomains",
+                                "height": 22,
+                                "id": "flare-dap-cred-domains",
+                                "index": 16,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarecredentialpassword",
+                                "height": 22,
+                                "id": "flare-dap-cred-password",
+                                "index": 17,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarecredentialhashtype",
+                                "height": 22,
+                                "id": "flare-dap-cred-hash-type",
+                                "index": 18,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarecredentialimportedat",
+                                "height": 22,
+                                "id": "flare-dap-cred-imported-at",
+                                "index": 19,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarecredentialleakedat",
+                                "height": 22,
+                                "id": "flare-dap-cred-leaked-at",
+                                "index": 20,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarecredentialsourceid",
+                                "height": 22,
+                                "id": "flare-dap-cred-source-id",
+                                "index": 21,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarecredentialsourcename",
+                                "height": 22,
+                                "id": "flare-dap-cred-source-name",
+                                "index": 22,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarecredentialsourcetype",
+                                "height": 22,
+                                "id": "flare-dap-cred-source-type",
+                                "index": 23,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareidentityname",
+                                "height": 22,
+                                "id": "flare-dap-identity-name",
+                                "index": 24,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareprofilename",
+                                "height": 22,
+                                "id": "flare-dap-profile-name",
+                                "index": 25,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareprofileplatform",
+                                "height": 22,
+                                "id": "flare-dap-profile-platform",
+                                "index": 26,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flaresocialplatform",
+                                "height": 22,
+                                "id": "flare-dap-social-platform",
+                                "index": 27,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarelookalikedomain",
+                                "height": 22,
+                                "id": "flare-dap-lookalike-domain",
+                                "index": 28,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarelookaliketarget",
+                                "height": 22,
+                                "id": "flare-dap-lookalike-target",
+                                "index": 29,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarelookalikednsa",
+                                "height": 22,
+                                "id": "flare-dap-lookalike-dns-a",
+                                "index": 30,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarelookalikednsmx",
+                                "height": 22,
+                                "id": "flare-dap-lookalike-dns-mx",
+                                "index": 31,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareservicehost",
+                                "height": 22,
+                                "id": "flare-dap-service-host",
+                                "index": 32,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareserviceport",
+                                "height": 22,
+                                "id": "flare-dap-service-port",
+                                "index": 33,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareserviceips",
+                                "height": 22,
+                                "id": "flare-dap-service-ips",
+                                "index": 34,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarebucketname",
+                                "height": 22,
+                                "id": "flare-dap-bucket-name",
+                                "index": 35,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarebucketprovider",
+                                "height": 22,
+                                "id": "flare-dap-bucket-provider",
+                                "index": 36,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareransomgroup",
+                                "height": 22,
+                                "id": "flare-dap-ransom-group",
+                                "index": 37,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarefinancialinstitution",
+                                "height": 22,
+                                "id": "flare-dap-financial-institution",
+                                "index": 38,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarefinancialrecordtype",
+                                "height": 22,
+                                "id": "flare-dap-financial-record-type",
+                                "index": 39,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareinfecteddevicetype",
+                                "height": 22,
+                                "id": "flare-dap-infected-device-type",
+                                "index": 40,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareinfectedmalware",
+                                "height": 22,
+                                "id": "flare-dap-infected-malware",
+                                "index": 41,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareactorname",
+                                "height": 22,
+                                "id": "flare-dap-ev-actor",
+                                "index": 42,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareactorid",
+                                "height": 22,
+                                "id": "flare-dap-ev-actor-id",
+                                "index": 43,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flarecontextcategory",
+                                "height": 22,
+                                "id": "flare-dap-ev-context-category",
+                                "index": 44,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareeventurl",
+                                "height": 22,
+                                "id": "flare-dap-ev-url",
+                                "index": 45,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flaresourceurl",
+                                "height": 22,
+                                "id": "flare-dap-ev-source-url",
+                                "index": 46,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flaresourcehighlight",
+                                "height": 44,
+                                "id": "flare-dap-ev-source-highlight",
+                                "index": 47,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareeventtitle",
+                                "height": 22,
+                                "id": "flare-dap-ev-title",
+                                "index": 48,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            },
+                            {
+                                "endCol": 2,
+                                "fieldId": "flareeventcontent",
+                                "height": 66,
+                                "id": "flare-dap-ev-content",
+                                "index": 49,
+                                "sectionItemType": "field",
+                                "startCol": 0
+                            }
+                        ],
+                        "name": "Event-Type Details",
+                        "w": 1,
+                        "x": 0,
+                        "y": 2
+                    }
+                ],
+                "showEmptyFields": false,
+                "type": "custom"
+            },
+            {
+                "id": "warRoom",
+                "name": "War Room",
+                "type": "warRoom"
+            }
+        ]
+    },
+    "fromVersion": "8.4.0",
+    "group": "incident",
+    "id": "Flare_Event",
+    "marketplaces": [
+        "marketplacev2",
+        "platform"
+    ],
+    "name": "Flare_Event",
+    "supportedModules": [
+        "xsiam"
+    ],
+    "system": false,
+    "version": -1
+}
