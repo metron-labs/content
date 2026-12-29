@@ -200,6 +200,13 @@ DAP_PROMOTION_FAILURES_KEY = "dap_promotion_failures"
 DAP_ALERT_DEFINITION_PROMOTION_RECORDS_KEY = "dap_alert_definition_promotion_records"
 DAP_ALERT_DEFINITION_PROMOTION_FAILURES_KEY = "dap_alert_definition_promotion_failures"
 DAP_EVENT_SUMMARY_LIMIT = 50
+# Lookup of the issue opened by the Flare - Event correlation rule.
+DAP_EVENT_PROMOTION_NAME_PREFIX = "Flare - Event - "
+DAP_SYNC_ISSUE_SEARCH_PAGES = 30
+LOOKUP_OK = "ok"
+LOOKUP_MISSING = "missing"
+LOOKUP_AMBIGUOUS = "ambiguous"
+LOOKUP_NOT_DAP = "not_dap"
 # Category choices shown on the instance. A parent selects every subtype in
 # that group. A dotted option selects one subtype.
 CATEGORY_TYPES = {
@@ -237,7 +244,6 @@ CATEGORY_TYPES = {
     "open_web.buckets": ["buckets"],
     "Leaked Credentials": [
         "leak",
-        "leaked_credential",
         "valid_credential",
         "invalid_credential",
         "mitigated_credential",
@@ -277,6 +283,13 @@ class Client(BaseClient):
     def bearer_headers(self, tenant_key: str) -> dict[str, str]:
         """Return headers that carry this tenant's bearer token."""
         return self.request_headers(f"Bearer {self.token_for(tenant_key)}")
+
+    def redact_credentials(self, text: str) -> str:
+        """Remove this client's API key and tokens, and any labelled secret, from error text."""
+        for secret in (self.api_key, *self._tokens.values()):
+            if secret:
+                text = text.replace(secret, "<redacted>")
+        return SECRET_TEXT.sub(r"\1=<redacted>", text)
 
     def token_for(self, tenant_key: str) -> str:
         """
@@ -347,6 +360,7 @@ class Client(BaseClient):
         )
         return response if isinstance(response, dict) else {}
 
+    @staticmethod
     def _build_instance_event_filters(params: dict[str, Any] | None) -> dict[str, Any]:
         """Extract optional event search filters configured on the integration instance."""
         if not isinstance(params, dict):
@@ -697,13 +711,13 @@ class Client(BaseClient):
         )
         return response if isinstance(response, dict) else {}
 
-    def search_entities(self, tenant_key: str, created_from: str, cursor: str | None) -> dict[str, Any]:
-        """Search Flare indicator entities filtered by created_at >= created_from."""
+    def search_entities(self, tenant_key: str, updated_from: str, cursor: str | None) -> dict[str, Any]:
+        """Search Flare indicator entities filtered by updated_at >= updated_from."""
         body: dict[str, Any] = {
             "query": "",
             "size": ENTITY_PAGE_SIZE,
             "order": "asc",
-            "filters": {"types": ["indicator"], "created_at": {"gte": created_from}},
+            "filters": {"types": ["indicator"], "updated_at": {"gte": updated_from}},
         }
         if cursor:
             body["from"] = cursor
@@ -720,7 +734,7 @@ class Client(BaseClient):
             if isinstance(status, int):
                 detail = f"HTTP {status}"
             else:
-                message = str(error).strip()
+                message = self.redact_credentials(str(error)).strip()
                 detail = f"{error.__class__.__name__}: {message}" if message else error.__class__.__name__
             raise DemistoException(f"Flare entity search failed ({detail}).") from error
         return response if isinstance(response, dict) else {}
@@ -844,8 +858,8 @@ def normalize_event_for_xdm(record: dict[str, Any]) -> None:
     record["username"] = non_empty_text(record.get("username"))
     record["target_user"] = target_user_from_event(
         record["identity_name"],
-        record.get("emails") if isinstance(record.get("emails"), list) else [],
-        record.get("usernames") if isinstance(record.get("usernames"), list) else [],
+        as_list(record.get("emails")),
+        as_list(record.get("usernames")),
     )
 
 
@@ -3274,11 +3288,7 @@ def load_dap_alert_definition_promotion_records() -> list[dict[str, str]]:
                     "flare_alert_definition_name": str(item.get("flare_alert_definition_name") or "").strip(),
                     "xsiam_alert_id": xsiam_alert_id,
                     "instance_tag": str(item.get("instance_tag") or "").strip(),
-                    "event_uids": ",".join(
-                        str(uid)
-                        for uid in (item.get("event_uids") if isinstance(item.get("event_uids"), list) else [])
-                        if str(uid).strip()
-                    ),
+                    "event_uids": ",".join(str(uid) for uid in as_list(item.get("event_uids")) if str(uid).strip()),
                 }
             )
     return records
@@ -3307,7 +3317,9 @@ def remember_dap_alert_definition_promotion(
     if not promotion_key or not alert_id or not xsiam_alert_id:
         return
     context = integration_context()
-    records = [item for item in load_dap_alert_definition_promotion_records() if item.get("promotion_key") != promotion_key]
+    records: list[dict[str, Any]] = [
+        item for item in load_dap_alert_definition_promotion_records() if item.get("promotion_key") != promotion_key
+    ]
     records.append(
         {
             "promotion_key": promotion_key,
@@ -4031,7 +4043,7 @@ def fetch_events(
     fetch_full_event = argToBoolean(params.get("fetch_full_event") or False)
     backfill = str(params.get("first_fetch") or DEFAULT_BACKFILL)
     stored = as_dict(last_run.get("tenants"))
-    events: list[dict[str, Any]] = []
+    events = []
     next_tenants: dict[str, Any] = {}
     for tenant_key in tenants:
         if len(events) >= max_events:
@@ -4908,7 +4920,7 @@ def validate_fetch_ingestion_configuration(params: dict[str, Any]) -> None:
         if not parse_event_type_filters(params.get("event_types")):
             raise DemistoException("At least one Flare category must be selected when Fetch events is enabled.")
 
-    max_fetch = _validate_positive_int_in_range(
+    _validate_positive_int_in_range(
         params,
         "max_fetch",
         default=50,
@@ -4931,7 +4943,8 @@ def validate_fetch_ingestion_configuration(params: dict[str, Any]) -> None:
     if dap_enabled:
         write_log(
             "warning",
-            "Direct Alert Promotion is enabled; verify that overlapping correlation rules do not create duplicate issues and keep max_fetch moderate on busy instances.",
+            "Direct Alert Promotion is enabled; verify that overlapping correlation rules do not create duplicate issues "
+            "and keep max_fetch moderate on busy instances.",
         )
 
 
@@ -5045,7 +5058,8 @@ def classify_create_alert_response(response: Any) -> tuple[str, str | None]:
 
     Returns (created|rejected|invalid|uncertain, xsiam_alert_id).
     """
-    if not isinstance(response, dict):
+    # Without a reply, XSIAM may still have opened the alert.
+    if not isinstance(response, dict) or "reply" not in response:
         return "uncertain", None
     reply = response.get("reply")
     if isinstance(reply, dict) and reply.get("err_code"):
@@ -6255,7 +6269,7 @@ def text_field(source: dict[str, Any], names: tuple[str, ...]) -> str:
 
 def entity_c2(entity: dict[str, Any]) -> bool:
     """True only when the entity itself carries the verified command-and-control phase."""
-    data = entity.get("data") if isinstance(entity.get("data"), dict) else {}
+    data = as_dict(entity.get("data"))
     phases = data.get("kill_chain_phases")
     if not isinstance(phases, list):
         phases = entity.get("kill_chain_phases")
@@ -6279,8 +6293,8 @@ def tlp_from_markings(source: dict[str, Any]) -> str:
 
 
 def entity_metadata(entity: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, Any]]:
-    metadata = entity.get("metadata") if isinstance(entity.get("metadata"), dict) else {}
-    data = entity.get("data") if isinstance(entity.get("data"), dict) else {}
+    metadata = as_dict(entity.get("metadata"))
+    data = as_dict(entity.get("data"))
     return str(metadata.get("id") or ""), metadata, data
 
 
@@ -6494,7 +6508,8 @@ def x509_indicators(
     entity_id, _metadata, _data = entity_metadata(entity)
     hash_items = [item for item in comparisons if item["property"] == "hashes"]
     serials = [plain_value(item["value"]) for item in comparisons if item["property"] == "serial_number"]
-    indicators, rejected = ([], [])
+    indicators: list[dict[str, Any]] = []
+    rejected: list[dict[str, str]] = []
     if hash_items:
         indicators, rejected = hash_indicators(entity, "x509-certificate", FeedIndicatorType.X509, hash_items)
     elif any(item["property"] == "serial_number" for item in comparisons):
@@ -6620,7 +6635,7 @@ def apply_indicator_fields(indicator: dict[str, Any], params: dict[str, Any]) ->
 
 def failure_record(indicator: dict[str, Any], error: Exception) -> dict[str, str]:
     status = getattr(getattr(error, "res", None), "status_code", None)
-    raw = indicator.get("rawJSON") if isinstance(indicator.get("rawJSON"), dict) else {}
+    raw = as_dict(indicator.get("rawJSON"))
     return {
         "Source": "entity",
         "EntityID": str(raw.get("id") or ""),
@@ -6634,7 +6649,7 @@ def failure_record(indicator: dict[str, Any], error: Exception) -> dict[str, str
 def indicator_rows(indicators: list[dict[str, Any]]) -> list[dict[str, str]]:
     rows = []
     for indicator in indicators:
-        raw = indicator.get("rawJSON") if isinstance(indicator.get("rawJSON"), dict) else {}
+        raw = as_dict(indicator.get("rawJSON"))
         tags = indicator.get("fields", {}).get("tags", [])
         rows.append(
             {
@@ -6734,11 +6749,11 @@ def empty_sync_result(checkpoint_before: str = "") -> dict[str, Any]:
 def entity_page(
     client: Any,
     tenant: str,
-    created_from: str,
+    updated_from: str,
     cursor: str | None = None,
 ) -> dict[str, Any]:
     """Fetch one page of up to ENTITY_PAGE_SIZE Flare indicator entities."""
-    page = client.search_entities(tenant, created_from, cursor)
+    page = client.search_entities(tenant, updated_from, cursor)
 
     if not isinstance(page, dict) or not isinstance(page.get("items"), list) or "next" not in page:
         raise DemistoException("Flare returned an unexpected entity page.")
@@ -6828,20 +6843,20 @@ def synchronize_indicators(
     if is_initial_backfill:
         existing_boundary = state.get("backfill_boundary") or ""
         if existing_boundary:
-            created_from = existing_boundary
+            updated_from = existing_boundary
             cursor: str | None = state.get("next_cursor")
         else:
-            created_from = parse_indicator_start(params.get("indicator_initial_time"))
+            updated_from = parse_indicator_start(params.get("indicator_initial_time"))
             cursor = None
         checkpoint_before = ""
     else:
-        created_from = last_completed
+        updated_from = last_completed
         cursor = None
         checkpoint_before = last_completed
 
     started = utc_stamp()
     result = empty_sync_result(checkpoint_before=checkpoint_before)
-    result["Baseline"] = created_from
+    result["Baseline"] = updated_from
 
     tenant = parse_tenants(params.get("tenants"))[0]
     seen: set[str] = set()
@@ -6853,7 +6868,7 @@ def synchronize_indicators(
     total_import_failed = False
 
     if not preview and is_initial_backfill:
-        state["backfill_boundary"] = created_from
+        state["backfill_boundary"] = updated_from
         state["next_cursor"] = cursor
         state["backfill_in_progress"] = True
         save_tim_state(state)
@@ -6865,7 +6880,7 @@ def synchronize_indicators(
             break
 
         try:
-            page = entity_page(client, tenant, created_from, cursor)
+            page = entity_page(client, tenant, updated_from, cursor)
             demisto.debug(f"Flare TIM: processing page {page_number}")
         except DemistoException as error:
             tim_log(
@@ -6997,7 +7012,7 @@ def synchronize_indicators(
         cursor = next_cursor
 
         if not preview and is_initial_backfill:
-            state["backfill_boundary"] = created_from
+            state["backfill_boundary"] = updated_from
             state["next_cursor"] = cursor
             state["backfill_in_progress"] = True
             save_tim_state(state)
@@ -7029,7 +7044,7 @@ def synchronize_indicators(
         result["CheckpointAfter"] = started
     elif is_initial_backfill:
         state["entity_updated_at"] = last_completed
-        state["backfill_boundary"] = created_from
+        state["backfill_boundary"] = updated_from
         state["next_cursor"] = cursor
         state["backfill_in_progress"] = True
         save_tim_state(state)
@@ -7511,7 +7526,9 @@ MAPPING_FIELDS = {
     "email": "First email from the event features.",
     "username": "First username from the event features.",
     "grouping_id": "Identifier id, or the event id when no identifier is present.",
-    "flare_issue_mode": "Issue source per instance: correlation or dap. Mapped to xdm.event.outcome for correlation-rule exclusion.",
+    "flare_issue_mode": (
+        "Issue source per instance: correlation or dap. Mapped to xdm.event.outcome for correlation-rule exclusion."
+    ),
     "event_data": "Raw Flare event payload JSON stored on the dataset row.",
 }
 
@@ -7814,7 +7831,8 @@ def resolve_dap_finding_fields_from_alert_name(
             if hasattr(flare_client, "get_event_details"):
                 raw_details = flare_client.get_event_details(uid)
                 if isinstance(raw_details, dict):
-                    fetched = raw_details.get("event") if isinstance(raw_details.get("event"), dict) else raw_details
+                    event_body = raw_details.get("event")
+                    fetched = event_body if isinstance(event_body, dict) else raw_details
             elif hasattr(flare_client, "get_event"):
                 for tenant_key in candidate_tenants:
                     try:
@@ -7823,7 +7841,8 @@ def resolve_dap_finding_fields_from_alert_name(
                         last_error = tenant_error
                         continue
                     if isinstance(raw_event, dict) and raw_event:
-                        fetched = raw_event.get("event") if isinstance(raw_event.get("event"), dict) else raw_event
+                        event_body = raw_event.get("event")
+                        fetched = event_body if isinstance(event_body, dict) else raw_event
                         resolved_tenant = tenant_key
                         break
                 if not fetched and last_error is not None:
@@ -8234,7 +8253,7 @@ DAP_SYNC_MAX_PAGE_SIZE = 100
 
 
 def _extract_uid_from_event_item(item: dict[str, Any]) -> str:
-    metadata = item.get("metadata") if isinstance(item.get("metadata"), dict) else {}
+    metadata = as_dict(item.get("metadata"))
     return str(metadata.get("uid") or item.get("uid") or "").strip()
 
 

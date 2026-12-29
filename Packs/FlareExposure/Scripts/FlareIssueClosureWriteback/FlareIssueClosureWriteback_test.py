@@ -189,8 +189,8 @@ def test_resolve_instance_requires_a_unique_tag_when_several_instances_exist():
 
 
 def test_run_writeback_errors_when_issue_id_is_missing(monkeypatch):
-    monkeypatch.setattr(demisto, "incident", lambda: {})
-    monkeypatch.setattr(demisto, "investigation", lambda: {})
+    monkeypatch.setattr(demisto, "incident", dict)
+    monkeypatch.setattr(demisto, "investigation", dict)
     _instances(monkeypatch, {"Flare_prod": {}})
     with pytest.raises(DemistoException, match="issue ID"):
         run_writeback({"new": "Resolved - Other"})

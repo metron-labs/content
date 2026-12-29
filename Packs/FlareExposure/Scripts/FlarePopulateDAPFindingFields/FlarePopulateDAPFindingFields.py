@@ -7,9 +7,7 @@ DAP_POPULATION_ALERT_PREFIX = "Flare - Event"
 DAP_ALERT_DEFINITION_PREFIX = "Flare - Alert"
 DAP_PREPARED_FIELDS_PREFIX = "Flare.DAPPreparedFields"
 DAP_POPULATION_PREFIX = "Flare.DAPFindingPopulation"
-DAP_TOP_LEVEL_SETISSUE_FIELDS = frozenset(
-    {"domain", "email", "username", "sourceip", "destinationip", "severity"}
-)
+DAP_TOP_LEVEL_SETISSUE_FIELDS = frozenset({"domain", "email", "username", "sourceip", "destinationip", "severity"})
 DAP_SETISSUE_PRESERVE_FROM_CORRELATION = frozenset({"username"})
 DAP_BACKFILL_CANARY_FIELDS = frozenset({"flareeventuid", "flaregroupingname"})
 DAP_POPULATION_FIELD_CLINAMES: tuple[str, ...] = (
@@ -267,13 +265,12 @@ def build_set_issue_command_args(incident_id: str, fields: dict[str, str]) -> di
         args["customFields"] = custom
     return args
 
+
 def run_populate_command(cmd_args: dict[str, str]) -> tuple[dict[str, str], dict[str, Any]]:
     res = demisto.executeCommand("Flare|||flare-populate-dap-finding-fields", cmd_args)
     if is_error(res):
         res = demisto.executeCommand("flare-populate-dap-finding-fields", cmd_args)
     return extract_prepared_fields(res)
-
-
 
 
 _FLARE_SEVERITY_TO_XSIAM: dict[str, str] = {
