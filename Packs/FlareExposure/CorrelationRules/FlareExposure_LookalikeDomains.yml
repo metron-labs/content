@@ -26,14 +26,14 @@ mapping_strategy: CUSTOM
 mitre_defs: {}
 name: Flare - Look-alike Domain Events
 search_window: 24 hours
-severity: SEV_030_MEDIUM
+severity: User Defined
+user_defined_severity: flare_severity
 suppression_duration: 24 hours
 suppression_enabled: true
 suppression_fields: xdm.target.resource.name|xdm.observer.name
 supportedModules:
 - xsiam
 user_defined_category: null
-user_defined_severity: null
 xql_query: 'datamodel dataset = flare_events_raw
 
 
@@ -41,11 +41,15 @@ xql_query: 'datamodel dataset = flare_events_raw
 
   | filter xdm.event.type in ("lookalike_discovery")
 
-  | comp count(xdm.event.id) as event_count, values(xdm.event.id) as event_ids, values(xdm.event.type) as event_types, max(xdm.event.type) as event_type, max(xdm.target.domain) as target_domain, min(xdm.target.domain) as target_domain_min, max(xdm.target.ipv4) as target_ipv4, max(xdm.target.ipv6) as target_ipv6, max(xdm.target.url) as target_url, max(xdm.target.resource.name) as summary_identifier , max(xdm.alert.severity) as event_severity by xdm.target.resource.name, xdm.observer.name
+  | alter severity_rank = if(xdm.alert.severity = "critical", 5, if(xdm.alert.severity = "high", 4, if(xdm.alert.severity = "medium", 3, if(xdm.alert.severity = "low", 2, if(xdm.alert.severity = "info", 1, 0)))))
+
+  | comp count(xdm.event.id) as event_count, values(xdm.event.id) as event_ids, values(xdm.event.type) as event_types, max(xdm.event.type) as event_type, max(xdm.target.domain) as target_domain, min(xdm.target.domain) as target_domain_min, max(xdm.target.ipv4) as target_ipv4, max(xdm.target.ipv6) as target_ipv6, max(xdm.target.url) as target_url, max(xdm.target.resource.name) as summary_identifier, max(severity_rank) as max_severity_rank by xdm.target.resource.name, xdm.observer.name
+
+  | alter flare_severity = if(max_severity_rank = 5, "critical", if(max_severity_rank = 4, "high", if(max_severity_rank = 3, "medium", if(max_severity_rank = 2, "low", "informational"))))
 
   | alter target_domain = if(target_domain = target_domain_min and target_domain != "", target_domain, null), target_ipv6 = if(target_ipv6 != "", target_ipv6, null), target_ipv4 = if(target_ipv4 != "" and target_ipv4 != "0.0.0.0", target_ipv4, null), target_url = if(event_count = 1 and target_url != "", target_url, null)
 
-  | alter event_description = concat("Flare Exposure Summary", """\n""", "Flare Issue Mode : Correlation", """\n""", "Category: Look-alike Domains", """\n""", "Identifier: ", summary_identifier, """\n""", "Instance: ", xdm.observer.name, """\n""", "Severity: ", event_severity, """\n""", "Event count: ", to_string(event_count))
+  | alter event_description = concat("Flare Exposure Summary", """\n""", "Flare Issue Mode : Correlation", """\n""", "Category: Look-alike Domains", """\n""", "Identifier: ", summary_identifier, """\n""", "Instance: ", xdm.observer.name, """\n""", "Severity: ", flare_severity, """\n""", "Event count: ", to_string(event_count))
 
   | filter event_count > 0'
 fromversion: 8.15.0

@@ -5,8 +5,8 @@ import re
 # import time
 import uuid
 from collections.abc import Callable
-from datetime import datetime, timedelta, timezone
-from typing import Any, Callable
+from datetime import datetime, timedelta, UTC
+from typing import Any
 
 import demistomock as demisto
 import urllib3
@@ -24,6 +24,7 @@ XSIAM_ISSUE_SEVERITY_ENUM = {
     "critical": "SEV_050_CRITICAL",
 }
 DEFAULT_XSIAM_ISSUE_SEVERITY_ENUM = XSIAM_ISSUE_SEVERITY_ENUM["info"]
+
 
 def _normalize_severities(raw_severity: Any) -> list[str]:
     normalized: list[str] = []
@@ -55,6 +56,7 @@ def _normalize_event_types(raw_types: Any) -> list[str]:
             if item and item not in normalized:
                 normalized.append(item)
     return normalized
+
 
 def highest_flare_severity_name(severities: list[str]) -> str:
     """Return the highest known Flare severity from bare severity strings (order-independent)."""
@@ -125,9 +127,7 @@ DAP_ISSUE_MODE_LAYOUT_TAG = "flare/issue_mode/dap"
 EVENT_EXPAND_ENDPOINT = "/firework/v4/events/_expand"
 EVENT_AI_INSIGHTS_ENDPOINT = "/firework/v2/activities/{index}/{source}/{id}/ai_assistance"
 CREDENTIAL_ACTIONS_ENDPOINT = "/firework/v4/credentials/actions"
-EVENT_TENANT_METADATA_ENDPOINT = (
-    "/firework/v4/events/tenant/metadata"  # Confirm /firework/v4/events/tenant/metadata vs /events/tenant-metadata in your tenant spec
-)
+EVENT_TENANT_METADATA_ENDPOINT = "/firework/v4/events/tenant/metadata"  # Confirm /firework/v4/events/tenant/metadata vs /events/tenant-metadata in your tenant spec
 EXPLAIN_IDENTIFIER_ENDPOINT = "/events/explain-identifier"
 
 # Management API - Identifiers
@@ -647,7 +647,7 @@ class Client(BaseClient):
             headers=self.bearer_headers(tenant_key),
         )
         return filter_type_names(response)
-    
+
     def get_dap_sync_events(
         self,
         tenant_key: str = DEFAULT_TENANT,
@@ -1049,6 +1049,7 @@ def resolve_fetch_method(params: dict[str, Any]) -> str:
         return FETCH_METHOD_ALERTS
     return FETCH_METHOD_EVENTS
 
+
 def dap_promotion_granularity(params: dict[str, Any]) -> str:
     """Return how DAP groups issues: none, one per event, or one per alert definition."""
     if not argToBoolean(params.get("enable_direct_alert_promotion") or False):
@@ -1237,8 +1238,8 @@ def backfill_start(backfill: str) -> str:
     if start_time is None:
         raise DemistoException(f"Could not parse the initial backfill value {backfill!r}.")
     if start_time.tzinfo is None:
-        start_time = start_time.replace(tzinfo=timezone.utc)
-    now_utc = datetime.now(timezone.utc)
+        start_time = start_time.replace(tzinfo=UTC)
+    now_utc = datetime.now(UTC)
     if start_time >= now_utc:
         raise DemistoException(f"Initial backfill must be a positive duration in the past, got {backfill!r}.")
     oldest = now_utc - timedelta(days=MAX_BACKFILL_DAYS) - BACKFILL_BOUNDARY_GRACE
@@ -1563,6 +1564,7 @@ def parent_event_data(raw_feed: dict[str, Any]) -> dict[str, Any]:
 
 # --- Title builders ---
 
+
 def title_leaked_credential(data: dict[str, Any], raw_feed: dict[str, Any]) -> str:
     identity = meaningful_text(data.get("identity_name")) or "unknown"
     source_name = meaningful_text(dig(data, "source.name"))
@@ -1687,7 +1689,9 @@ def title_lookalike(data: dict[str, Any], _raw_feed: dict[str, Any]) -> str:
 
 
 def title_lookalike_update(event_type: str, data: dict[str, Any], raw_feed: dict[str, Any]) -> str:
-    feed_title = feed_item_title(raw_feed) or meaningful_text(data.get("title")) or meaningful_text(data.get("domain")) or "update"
+    feed_title = (
+        feed_item_title(raw_feed) or meaningful_text(data.get("title")) or meaningful_text(data.get("domain")) or "update"
+    )
     return f"Lookalike update ({event_type}): {feed_title}"
 
 
@@ -1767,6 +1771,7 @@ TITLE_BUILDERS: dict[str, Callable[[dict[str, Any], dict[str, Any]], str]] = {
 
 
 # --- Detail builders ---
+
 
 def details_leaked_credential(data: dict[str, Any], _raw_feed: dict[str, Any]) -> list[tuple[str, str]]:
     rows: list[tuple[str, str]] = []
@@ -2401,10 +2406,7 @@ def flare_event_status_value(event: dict[str, Any], raw_feed: dict[str, Any] | N
     if meaningful_text(tenant_metadata.get("ignored_at")) or meaningful_text(event.get("flare_ignored_at")):
         return "ignored"
     explicit = meaningful_text(
-        event.get("flare_event_status")
-        or tenant_metadata.get("status")
-        or metadata.get("status")
-        or event.get("status")
+        event.get("flare_event_status") or tenant_metadata.get("status") or metadata.get("status") or event.get("status")
     )
     return explicit or "open"
 
@@ -2589,14 +2591,18 @@ def extract_infected_devices(data: dict[str, Any], raw_feed: dict[str, Any]) -> 
     malware = as_dict(data.get("malware_information"))
     victim = as_dict(data.get("victim_information"))
     flare_append_text(fields, "flare_infected_device_type", data.get("device_type") or victim.get("os"))
-    flare_append_text(fields, "flare_infected_malware", malware.get("malware_family") or data.get("malware") or data.get("family"))
+    flare_append_text(
+        fields, "flare_infected_malware", malware.get("malware_family") or data.get("malware") or data.get("family")
+    )
     return fields
 
 
 def extract_buckets(data: dict[str, Any], _raw_feed: dict[str, Any]) -> dict[str, str]:
     fields: dict[str, str] = {}
     bucket = as_dict(data.get("bucket"))
-    flare_append_text(fields, "flare_bucket_name", bucket.get("host") or data.get("bucket") or data.get("name") or data.get("host"))
+    flare_append_text(
+        fields, "flare_bucket_name", bucket.get("host") or data.get("bucket") or data.get("name") or data.get("host")
+    )
     flare_append_text(fields, "flare_bucket_provider", bucket.get("provider") or data.get("provider") or data.get("cloud"))
     flare_append_text(fields, "flare_event_url", data.get("url"))
     flare_append_text(fields, "flare_event_content", data.get("description") or data.get("content"))
@@ -2931,7 +2937,7 @@ def build_event(
         "raw_feed": json.dumps(feed_item),
         # Arrival time, not the Flare match time. Correlation opens an issue for
         # each event as it is stored.
-        "_time": datetime.now(timezone.utc).strftime(DATE_FORMAT),
+        "_time": datetime.now(UTC).strftime(DATE_FORMAT),
     }
     normalize_event_for_xdm(record)
     apply_issue_presentation(record, "alerts" if alert else "events")
@@ -3212,7 +3218,7 @@ def remember_dap_promotion_failure(flare_uid: str, outcome: str, reason: str) ->
             "flare_event_uid": flare_uid,
             "outcome": outcome,
             "reason": reason[:500],
-            "recorded_at": datetime.now(timezone.utc).strftime(DATE_FORMAT),
+            "recorded_at": datetime.now(UTC).strftime(DATE_FORMAT),
         }
     )
     context[DAP_PROMOTION_FAILURES_KEY] = records[-EVENT_UID_LIMIT:]
@@ -3498,7 +3504,7 @@ def resume_window(
             "debug",
             f"Flare filters changed for {tenant_key}. Resuming from now.",
         )
-        return datetime.now(timezone.utc).strftime(DATE_FORMAT), False
+        return datetime.now(UTC).strftime(DATE_FORMAT), False
     if saved:
         return saved, True
     return backfill_start(backfill), False
@@ -3861,6 +3867,7 @@ def category_resume(previous: dict[str, Any], category: str, global_time: str) -
 def dataset_persisted_uids(persisted_events: list[dict[str, Any]]) -> set[str]:
     """Return Flare UIDs successfully stored in flare_events_raw during this cycle."""
     return {uid for event in persisted_events if (uid := normalize_flare_event_uid(event.get("flare_event_id")))}
+
 
 def direct_promotion_enabled(params: dict[str, Any]) -> bool:
     """Return whether Direct Alert Promotion is enabled for this instance."""
@@ -4748,7 +4755,7 @@ class XsiamClient(BaseClient):
         if not uid or not exact:
             return None, LOOKUP_MISSING
         days = lookback_days if lookback_days is not None else 60
-        since_ms = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp() * 1000)
+        since_ms = int((datetime.now(UTC) - timedelta(days=days)).timestamp() * 1000)
         incidents = self.iter_incidents(
             [{"field": "creation_time", "operator": "gte", "value": since_ms}],
             max_pages=DAP_SYNC_ISSUE_SEARCH_PAGES,
@@ -4866,10 +4873,16 @@ def _validate_positive_int_in_range(
     except ValueError as err:
         raise DemistoException(f"{label} ({param_name}) must be a valid integer, got {raw_val!r}.") from err
     if parsed < min_value or parsed > max_value:
-        raise DemistoException(
-            f"{label} ({param_name}) must be between {min_value} and {max_value}, got {parsed}."
-        )
+        raise DemistoException(f"{label} ({param_name}) must be between {min_value} and {max_value}, got {parsed}.")
     return parsed
+
+
+def require_instance_tag(params: dict[str, Any]) -> str:
+    """Return the configured instance tag, or raise when it is blank."""
+    instance_tag = str(params.get("instance_tag") or "").strip()
+    if not instance_tag:
+        raise DemistoException("Instance tag is required. Set a unique Instance tag on this Flare instance.")
+    return instance_tag
 
 
 def validate_fetch_ingestion_configuration(params: dict[str, Any]) -> None:
@@ -4877,6 +4890,7 @@ def validate_fetch_ingestion_configuration(params: dict[str, Any]) -> None:
     api_key = str(params.get("api_key") or "").strip()
     if not api_key:
         raise DemistoException("API Key (api_key) is required.")
+    require_instance_tag(params)
 
     server_url = str(params.get("url") or "https://api.flare.io").strip()
     parsed_url = urlparse(server_url)
@@ -4910,16 +4924,14 @@ def validate_fetch_ingestion_configuration(params: dict[str, Any]) -> None:
     if tenants_raw:
         tenant_ids = [t.strip() for t in tenants_raw.split(",") if t.strip()]
         if not tenant_ids or any(not tid.isdigit() for tid in tenant_ids):
-            raise DemistoException(
-                "Flare tenants (tenants) must be comma-separated numeric tenant IDs."
-            )
+            raise DemistoException("Flare tenants (tenants) must be comma-separated numeric tenant IDs.")
 
     dap_enabled = argToBoolean(params.get("enable_direct_alert_promotion", False))
     if dap_enabled:
-            write_log(
-                "warning",
-                "Direct Alert Promotion is enabled; verify that overlapping correlation rules do not create duplicate issues and keep max_fetch moderate on busy instances.",
-            )
+        write_log(
+            "warning",
+            "Direct Alert Promotion is enabled; verify that overlapping correlation rules do not create duplicate issues and keep max_fetch moderate on busy instances.",
+        )
 
 
 def fetch_method_label(fetch_method: str) -> str:
@@ -5842,7 +5854,7 @@ def new_ingestion_stats(
         "mode": mode,
         "fetch_method": fetch_method,
         "run_id": str(uuid.uuid4()),
-        "started": datetime.now(timezone.utc).strftime(DATE_FORMAT),
+        "started": datetime.now(UTC).strftime(DATE_FORMAT),
         "instance_tag": "",
         "integration_instance": integration_instance_identity(),
         "tenants": tenants,
@@ -5905,7 +5917,7 @@ def log_ingestion_summary(stats: dict[str, Any], status: str, checkpoint_after: 
         f"instance_tag={stats.get('instance_tag') or ''} "
         f"tenant={tenants} "
         f"run_id={stats.get('run_id')} started={stats.get('started')} "
-        f"completed={datetime.now(timezone.utc).strftime(DATE_FORMAT)} "
+        f"completed={datetime.now(UTC).strftime(DATE_FORMAT)} "
         f"retrieved={stats.get('retrieved', 0)} filtered_out={stats.get('filtered_out', 0)} "
         f"full_event_attempts={stats.get('full_event_attempts', 0)} "
         f"full_event_success={stats.get('full_event_success', 0)} "
@@ -6117,8 +6129,8 @@ UNSUPPORTED_OBSERVABLES = {
 
 
 def utc_stamp(moment: datetime | None = None) -> str:
-    current = moment or datetime.now(timezone.utc)
-    return current.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    current = moment or datetime.now(UTC)
+    return current.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
 
 def parse_indicator_start(value: Any) -> str:
@@ -6129,8 +6141,8 @@ def parse_indicator_start(value: Any) -> str:
     if start_time is None:
         raise DemistoException(f"Could not parse the indicator initial time {text!r}.")
     if start_time.tzinfo is None:
-        start_time = start_time.replace(tzinfo=timezone.utc)
-    now = datetime.now(timezone.utc)
+        start_time = start_time.replace(tzinfo=UTC)
+    now = datetime.now(UTC)
     if start_time > now - timedelta(days=1) + timedelta(minutes=2):
         raise DemistoException("Indicator initial time must be at least 1 day.")
     if start_time < now - timedelta(days=MAX_BACKFILL_DAYS) - timedelta(minutes=2):
@@ -7093,14 +7105,13 @@ def get_event_field_details_command(client: Client, params: dict[str, Any], args
     response = client.get_event_field_details(_resolve_tenant_key(params, args), event_uid, field_path)
     return _raw_response_results("Flare Event Field Details", response, "Flare.EventFieldDetails")
 
+
 def parse_event_uid(event_uid: str) -> tuple[str, str, str]:
     """Split an event UID like 'blog_post/piratebuhta/testbench_post_2026-11-19' into (index, source, id)."""
     cleaned = str(event_uid or "").strip()
     parts = cleaned.split("/", 2)
     if len(parts) < 3 or not all(p.strip() for p in parts):
-        raise DemistoException(
-            f"Invalid event_uid {event_uid!r}. Expected format '<index>/<source>/<id>'."
-        )
+        raise DemistoException(f"Invalid event_uid {event_uid!r}. Expected format '<index>/<source>/<id>'.")
     return parts[0].strip(), parts[1].strip(), parts[2].strip()
 
 
@@ -7632,7 +7643,6 @@ def resolve_event_for_population(
     instance_tag: str,
     fetch_full: bool,
 ) -> dict[str, Any] | None:
-
     snapshot = load_dap_event_snapshot(event_uid, instance_tag)
     if snapshot:
         event = dict(snapshot)
@@ -8072,15 +8082,19 @@ def dap_layout_field_raw(event: dict[str, Any], event_key: str) -> Any:
         if isinstance(domains, list) and domains:
             return ", ".join(string_list(domains))
         return str(event.get("domain") or "")
-    if event_key in (
-        "flare_credential_password",
-        "flare_credential_hash_type",
-        "flare_credential_imported_at",
-        "flare_credential_leaked_at",
-        "flare_credential_source_id",
-        "flare_credential_source_name",
-        "flare_credential_source_type",
-    ) and not str(raw or "").strip():
+    if (
+        event_key
+        in (
+            "flare_credential_password",
+            "flare_credential_hash_type",
+            "flare_credential_imported_at",
+            "flare_credential_leaked_at",
+            "flare_credential_source_id",
+            "flare_credential_source_name",
+            "flare_credential_source_type",
+        )
+        and not str(raw or "").strip()
+    ):
         data = parse_event_data(event)
         if data:
             extracted = extract_credential(data, parse_raw_feed(event))
@@ -8215,346 +8229,12 @@ def enrichment_payload_fingerprint(payload: dict[str, str]) -> str:
     return hashlib.sha256(ordered.encode("utf-8")).hexdigest()
 
 
-RESOLVED_ISSUE_STATES = {"resolved", "closed", "resolved - other"}
-
-
-def dap_event_promotion_maintenance_scope(params: dict[str, Any]) -> bool:
-    """Return True only when Fetch Method is 'Fetch via Events' and Direct Alert Promotion is enabled."""
-    fetch_method = str(params.get("fetch_method") or "Fetch via Events").strip()
-    if fetch_method != "Fetch via Events":
-        return False
-    return argToBoolean(params.get("enable_direct_alert_promotion", False))
-
-
-def _extract_event_uid(event: dict[str, Any]) -> str:
-    metadata = event.get("metadata") if isinstance(event.get("metadata"), dict) else {}
-    return str(
-        metadata.get("uid")
-        or metadata.get("id")
-        or event.get("uid")
-        or event.get("id")
-        or ""
-    ).strip()
-
-
-def _extract_event_status(event: dict[str, Any]) -> str:
-    metadata = event.get("metadata") if isinstance(event.get("metadata"), dict) else {}
-    data = event.get("data") if isinstance(event.get("data"), dict) else {}
-    return str(
-        event.get("status")
-        or event.get("resolution_status")
-        or event.get("state")
-        or metadata.get("status")
-        or data.get("status")
-        or ""
-    ).strip().lower()
-
-
-def _fetch_terminal_flare_events(
-    client: Any,
-    params: dict[str, Any],
-    args: dict[str, Any],
-) -> list[dict[str, Any]]:
-    """Fetch Flare events matching instance configuration for DAP issue sync."""
-    if not dap_event_promotion_maintenance_scope(params):
-        return []
-
-    limit = arg_to_number(args.get("limit") or params.get("max_fetch") or 50) or 50
-    lookback_str = str(args.get("from") or params.get("first_fetch") or DEFAULT_BACKFILL).strip()
-    parsed_date = dateparser.parse(lookback_str, settings={"RETURN_AS_TIMEZONE_AWARE": True}) if dateparser else None
-    if parsed_date is None:
-        parsed_date = datetime.now(timezone.utc) - timedelta(days=30)
-    matched_at_gte = parsed_date.astimezone(timezone.utc).strftime(DATE_FORMAT)
-
-    severities = _normalize_severities(params.get("severity"))
-    event_types = _normalize_event_types(params.get("event_types"))
-    severity_set = set(severities)
-    event_type_set = {t.lower() for t in event_types}
-    tenants = parse_tenants(params.get("tenants"))
-
-    fetched_events: list[dict[str, Any]] = []
-    for tenant_key in tenants:
-        clean_tenant = str(tenant_key).strip()
-        cursor: str | None = None
-        while len(fetched_events) < limit:
-            raw_response = client.search_events(
-                tenant_key=clean_tenant,
-                from_cursor=cursor,
-                matched_at_gte=matched_at_gte,
-                severities=severities,
-                event_types=event_types,
-            )
-            if not isinstance(raw_response, dict):
-                break
-
-            events = raw_response.get("events") or raw_response.get("data") or raw_response.get("items") or []
-            if not isinstance(events, list) or not events:
-                break
-
-            for ev in events:
-                if not isinstance(ev, dict):
-                    continue
-
-                ev_sev = str(ev.get("severity") or "").strip().lower()
-                if severity_set and ev_sev and ev_sev not in severity_set:
-                    continue
-
-                ev_type = str(ev.get("type") or ev.get("event_type") or ev.get("category") or "").strip().lower()
-                if event_type_set and ev_type and ev_type not in event_type_set:
-                    continue
-
-                uid = _extract_event_uid(ev)
-                if not uid:
-                    continue
-
-                fetched_events.append(
-                    {
-                        "uid": uid,
-                        "tenant": clean_tenant,
-                        "status": _extract_event_status(ev),
-                        "severity": ev.get("severity"),
-                        "type": ev.get("type") or ev.get("event_type") or ev.get("category"),
-                        "matched_at": ev.get("matched_at"),
-                    }
-                )
-                if len(fetched_events) >= limit:
-                    break
-
-            next_cursor = raw_response.get("next") or raw_response.get("from")
-            if not next_cursor or next_cursor == cursor:
-                break
-            cursor = str(next_cursor)
-
-    return fetched_events[:limit]
-
-
 DAP_SYNC_MAX_PAGE_SIZE = 100
-DEFAULT_DAP_SYNC_LIMIT = 40
-DEFAULT_DAP_SYNC_MAX_PAGES = 20
 
 
 def _extract_uid_from_event_item(item: dict[str, Any]) -> str:
     metadata = item.get("metadata") if isinstance(item.get("metadata"), dict) else {}
     return str(metadata.get("uid") or item.get("uid") or "").strip()
-
-
-def _parse_target_uids_arg(raw_uids: Any) -> set[str] | None:
-    if raw_uids is None:
-        return None
-    if isinstance(raw_uids, list):
-        parsed = {str(u or "").strip() for u in raw_uids if str(u or "").strip()}
-        return parsed if parsed else None
-    text = str(raw_uids or "").strip()
-    if not text:
-        return None
-    if text.startswith("["):
-        try:
-            loaded = json.loads(text)
-            if isinstance(loaded, list):
-                parsed = {str(u or "").strip() for u in loaded if str(u or "").strip()}
-                return parsed if parsed else None
-        except ValueError:
-            pass
-    parsed = {part.strip() for part in text.split(",") if part.strip()}
-    return parsed if parsed else None
-
-
-def flare_dap_sync_command(client: Client, args: dict[str, Any]) -> CommandResults:
-    """Query matching Flare events across tenants with terminal statuses ('remediated', 'ignored') and return UIDs."""
-    params = demisto.params() if hasattr(demisto, "params") else {}
-    cmd_args = args if isinstance(args, dict) else {}
-
-    validate_fetch_ingestion_configuration(params)
-    require_xsiam_settings(params)
-
-    in_scope = dap_event_promotion_maintenance_scope(params)
-    target_uids = _parse_target_uids_arg(cmd_args.get("uids"))
-    remaining_targets = set(target_uids) if target_uids is not None else None
-
-    explicit_from = str(cmd_args.get("from") or "").strip()
-    if explicit_from:
-        matched_at_gte: str | None = backfill_start(explicit_from)
-    elif target_uids is not None:
-        # Targeted UID checks omit first_fetch matched_at cutoff so older open issues remain eligible.
-        matched_at_gte = None
-    else:
-        lookback_str = str(params.get("first_fetch") or DEFAULT_BACKFILL).strip()
-        matched_at_gte = backfill_start(lookback_str)
-
-    raw_limit = arg_to_number(cmd_args.get("limit"))
-    if raw_limit is not None and raw_limit > 0:
-        limit_cap: int | None = raw_limit
-    elif target_uids is None:
-        limit_cap = DEFAULT_DAP_SYNC_LIMIT
-    else:
-        limit_cap = None
-
-    raw_max_pages = arg_to_number(cmd_args.get("max_pages"))
-    max_pages = raw_max_pages if raw_max_pages is not None and raw_max_pages > 0 else DEFAULT_DAP_SYNC_MAX_PAGES
-
-    if target_uids is not None:
-        severities: list[str] = []
-        event_types: list[str] = []
-    else:
-        severities = parse_severity_filters(params.get("severity"))
-        event_types = parse_event_type_filters(params.get("event_types"))
-    tenants = parse_tenants(params.get("tenants"))
-
-    if not in_scope:
-        debug_rows = [
-            {"field": "in_scope", "value": str(in_scope)},
-            {"field": "fetch_method", "value": str(params.get("fetch_method") or "")},
-            {"field": "enable_direct_alert_promotion", "value": str(params.get("enable_direct_alert_promotion"))},
-            {"field": "tenants", "value": ", ".join(str(t) for t in tenants)},
-            {"field": "matched_at_gte", "value": str(matched_at_gte or "unbounded (targeted)")},
-        ]
-        return CommandResults(
-            outputs_prefix="Flare.DAPSync",
-            outputs_key_field="uid",
-            outputs={"uid": []},
-            readable_output=tableToMarkdown("Flare DAP Sync Debug Values (Out of Scope)", debug_rows),
-        )
-
-    uids: list[str] = []
-    seen_uids: set[str] = set()
-    page_logs: list[dict[str, Any]] = []
-
-    for tenant_key in tenants:
-        clean_tenant = str(tenant_key).strip()
-        if not clean_tenant:
-            continue
-        if remaining_targets is not None and not remaining_targets:
-            break
-        if limit_cap is not None and len(uids) >= limit_cap:
-            break
-
-        cursor: str | None = None
-        page_num = 0
-        while True:
-            if page_num >= max_pages:
-                break
-            page_num += 1
-            page_limit = (
-                min(DAP_SYNC_MAX_PAGE_SIZE, max(1, limit_cap - len(uids)))
-                if limit_cap is not None
-                else DAP_SYNC_MAX_PAGE_SIZE
-            )
-            raw_response = client.get_dap_sync_events(
-                tenant_key=clean_tenant,
-                from_cursor=cursor,
-                matched_at_gte=matched_at_gte,
-                severities=severities,
-                event_types=event_types,
-                statuses=["remediated", "ignored"],
-                limit=page_limit,
-                order="desc",
-            )
-
-            if not isinstance(raw_response, dict):
-                page_logs.append(
-                    {
-                        "tenant": clean_tenant,
-                        "page": page_num,
-                        "cursor_in": cursor or "",
-                        "items_count": 0,
-                        "page_uids_count": 0,
-                        "next_cursor": "",
-                        "stop_reason": f"non_dict_response ({type(raw_response).__name__})",
-                    }
-                )
-                break
-
-            items = raw_response.get("items")
-            next_cursor_raw = raw_response.get("next")
-            next_cursor = str(next_cursor_raw).strip() if next_cursor_raw else ""
-
-            if not isinstance(items, list) or not items:
-                page_logs.append(
-                    {
-                        "tenant": clean_tenant,
-                        "page": page_num,
-                        "cursor_in": cursor or "",
-                        "items_count": 0,
-                        "page_uids_count": 0,
-                        "next_cursor": next_cursor,
-                        "stop_reason": "empty_items",
-                    }
-                )
-                break
-
-            page_uids: list[str] = []
-            for item in items:
-                if not isinstance(item, dict):
-                    continue
-                uid = _extract_uid_from_event_item(item)
-                if uid and (remaining_targets is None or uid in remaining_targets):
-                    page_uids.append(uid)
-
-            added_this_page = 0
-            for uid in page_uids:
-                if limit_cap is not None and len(uids) >= limit_cap:
-                    break
-                if uid not in seen_uids:
-                    seen_uids.add(uid)
-                    uids.append(uid)
-                    added_this_page += 1
-                if remaining_targets is not None:
-                    remaining_targets.discard(uid)
-
-            stop_reason = ""
-            if remaining_targets is not None and not remaining_targets:
-                stop_reason = "all_target_uids_matched"
-            elif limit_cap is not None and len(uids) >= limit_cap:
-                stop_reason = "limit_reached"
-            elif page_num >= max_pages:
-                stop_reason = "max_pages_reached"
-            elif not next_cursor or next_cursor == cursor:
-                stop_reason = "no_or_repeated_next_cursor"
-
-            page_logs.append(
-                {
-                    "tenant": clean_tenant,
-                    "page": page_num,
-                    "cursor_in": cursor or "",
-                    "items_count": len(items),
-                    "page_uids_count": len(page_uids),
-                    "added_unique": added_this_page,
-                    "next_cursor": next_cursor,
-                    "stop_reason": stop_reason or "continuing",
-                }
-            )
-
-            if stop_reason:
-                break
-            cursor = next_cursor
-
-    summary_rows = [
-        {"field": "in_scope", "value": str(in_scope)},
-        {"field": "tenants", "value": ", ".join(str(t) for t in tenants)},
-        {"field": "matched_at_gte", "value": str(matched_at_gte or "unbounded (targeted)")},
-        {"field": "targeted_uids_count", "value": str(len(target_uids)) if target_uids is not None else "0 (unscoped)"},
-        {"field": "limit", "value": str(limit_cap) if limit_cap is not None else "none (targeted)"},
-        {"field": "max_pages", "value": str(max_pages)},
-        {"field": "severities", "value": ", ".join(severities) if severities else "all"},
-        {"field": "event_types", "value": ", ".join(event_types) if event_types else "all"},
-        {"field": "total_unique_uids", "value": str(len(uids))},
-    ]
-    uid_rows = [{"uid": u} for u in uids]
-
-    readable = (
-        tableToMarkdown("Flare DAP Sync Parameters & Totals", summary_rows)
-        + "\n"
-        + tableToMarkdown("Flare DAP Sync Page Trace", page_logs)
-        + "\n"
-        + tableToMarkdown("Extracted Event UIDs", uid_rows)
-    )
-
-    return CommandResults(
-        outputs_prefix="Flare.DAPSync",
-        outputs_key_field="uid",
-        outputs={"uid": uids},
-        readable_output=readable,
-    )
 
 
 EVENT_STATUS_SEARCH_STATUSES = ("remediated", "ignored")
@@ -8570,8 +8250,8 @@ def event_status_search_start(raw_from: Any, params: dict[str, Any]) -> str:
     if start is None:
         raise DemistoException(f"Could not parse the from value {raw_from!r}.")
     if start.tzinfo is None:
-        start = start.replace(tzinfo=timezone.utc)
-    return start.astimezone(timezone.utc).strftime(DATE_FORMAT)
+        start = start.replace(tzinfo=UTC)
+    return start.astimezone(UTC).strftime(DATE_FORMAT)
 
 
 def flare_search_events_by_status_command(client: Client, params: dict[str, Any], args: dict[str, Any]) -> CommandResults:
@@ -8628,6 +8308,10 @@ def main() -> None:
     api_key = str(params.get("api_key") or "").strip()
     if not api_key:
         return_error("Flare API key is required.")
+    try:
+        require_instance_tag(params)
+    except DemistoException as error:
+        return_error(str(error))
     client = Client(
         base_url=params.get("url") or DEFAULT_SERVER_URL,
         api_key=api_key,
@@ -8680,9 +8364,7 @@ def main() -> None:
                 mark_events_issue_mode(events, issue_mode)
                 refresh_issue_presentation_after_mode(events, issue_mode)
                 persisted = persist_events(events)
-                persisted_events = [
-                    event for event in events if str(event.get("flare_event_id") or "") in persisted
-                ]
+                persisted_events = [event for event in events if str(event.get("flare_event_id") or "") in persisted]
                 if promoting and granularity == "event" and persisted_events:
                     remember_dap_event_snapshots(persisted_events)
         elif command == "flare-exposure-get-indicators":
@@ -8693,8 +8375,6 @@ def main() -> None:
             fetch_indicators_command(client, params)
         elif command == "flare-update-event-status":
             return_results(update_event_status_command(client, params, args))
-        elif command == "flare-dap-sync":
-            return_results(flare_dap_sync_command(client, args))
         elif command == "flare-search-events-by-status":
             return_results(flare_search_events_by_status_command(client, params, args))
         elif command == "flare-populate-dap-finding-fields":

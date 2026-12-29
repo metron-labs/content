@@ -26,10 +26,8 @@ from FlareExposureEventCollector import (
     event_ids_from_alerts,
     correlation_event_description,
     correlation_issue_summary,
-    apply_event_type_fields,
     apply_issue_presentation,
     dap_correlation_alert_name,
-    UPDATE_INCIDENT_ALLOWED_KEYS,
     dap_enrichment_custom_fields,
     dap_issue_description,
     dap_typed_summary_table_rows,
@@ -92,6 +90,7 @@ from FlareExposureEventCollector import (
     parse_indicator_start,
     synchronize_indicators,
 )
+from datetime import UTC
 
 
 FEED_ITEM = {
@@ -210,7 +209,7 @@ def test_build_event_uses_feed_fields_without_full_event():
     assert event["severity"] == "high"
     assert event["grouping_id"] == "23077811"
     assert event["grouping_name"] == "testbench.qa.flared.io"
-    assert event["flare_url"].startswith("https://app.flare.io/#/driller/")
+    assert event["flare_url"] == "https://app.flare.io/#/driller/driller_github/testbench_source_code_2026-11-05"
     assert event["event_data"] == ""
     assert event["full_event_type"] == ""
     assert event["_time"] != event["matched_at"]
@@ -323,12 +322,13 @@ def test_target_user_from_leaked_credential_features():
     assert target_user_from_event("", ["a@b.com"], ["alice"]) == "a@b.com"
     event = build_event("747671", leaked_credential_feed(), leaked_credential_full_event())
     assert event["target_user"] == "user@example.com"
-    assert event["flare_url"].startswith("https://app.flare.io")
+    assert event["flare_url"] == "https://app.flare.io/#/leak/source/event-12345"
 
 
 def test_modeling_xif_maps_target_user_and_url():
-    modeling = (Path(__file__).resolve().parents[2]
-                / "ModelingRules/FlareExposureModelingRule/FlareExposureModelingRule.xif").read_text()
+    modeling = (
+        Path(__file__).resolve().parents[2] / "ModelingRules/FlareExposureModelingRule/FlareExposureModelingRule.xif"
+    ).read_text()
     assert 'xdm.target.url = if(flare_url != "", flare_url)' in modeling
     assert 'if(target_user != "", target_user)' in modeling
     assert "coalesce(identity_name, email, username)" not in modeling
@@ -691,7 +691,7 @@ def test_dap_event_promotion_correlation_rule_targets_tenant_feed_dap_rows():
 def test_alert_definition_exposure_correlation_rule_targets_dap_rows():
     rules = Path(__file__).resolve().parents[2] / "CorrelationRules"
     text = (rules / "FlareExposure_AlertDefinitionExposure.yml").read_text()
-    assert 'name: Flare - Alert Definition Exposure' in text
+    assert "name: Flare - Alert Definition Exposure" in text
     assert 'coalesce(xdm.event.outcome, "") = "dap"' in text
     assert 'coalesce(xdm.event.operation_sub_type, "") != ""' in text
     assert "by xdm.event.operation_sub_type, xdm.observer.name" in text
@@ -700,7 +700,7 @@ def test_alert_definition_exposure_correlation_rule_targets_dap_rows():
     assert "alert_name: Flare- $xdm.observer.name - Alert Definition Exposure" in text
     assert "actor_effective_username: summary_identifier" in text
     assert "flare_alert_id" not in text
-    assert 'max(xdm.event.description) as event_description' in text
+    assert "max(xdm.event.description) as event_description" in text
     assert 'alter event_description = concat("Flare Exposure Summary"' not in text
     identifier_rules = (rules / "FlareExposure_High.yml").read_text()
     assert 'coalesce(xdm.event.outcome, "") != "dap"' in identifier_rules
@@ -724,6 +724,16 @@ def test_require_xsiam_skipped_for_fetch_via_alerts_dap():
     )
 
 
+def test_require_instance_tag_rejects_a_blank_value():
+    from FlareExposureEventCollector import require_instance_tag
+
+    assert require_instance_tag({"instance_tag": " lab-a "}) == "lab-a"
+    with pytest.raises(DemistoException, match="Instance tag is required"):
+        require_instance_tag({})
+    with pytest.raises(DemistoException, match="Instance tag is required"):
+        require_instance_tag({"instance_tag": "   "})
+
+
 def test_test_module_alerts_dap_without_xsiam_credentials(monkeypatch):
     class MinimalClient:
         def list_alerts(self, tenant_key, from_cursor):
@@ -734,6 +744,7 @@ def test_test_module_alerts_dap_without_xsiam_credentials(monkeypatch):
             MinimalClient(),
             {
                 "api_key": "flare-test-key",
+                "instance_tag": "lab-a",
                 "enable_direct_alert_promotion": True,
                 "fetch_alerts": True,
                 "tenants": "17",
@@ -747,7 +758,7 @@ def test_test_module_alerts_dap_without_xsiam_credentials(monkeypatch):
 
 
 def test_validate_configuration_initial_backfill_and_fetch_events_requirements(monkeypatch):
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
     from FlareExposureEventCollector import validate_fetch_ingestion_configuration
 
     captured_backfills: list[str] = []
@@ -761,33 +772,43 @@ def test_validate_configuration_initial_backfill_and_fetch_events_requirements(m
     monkeypatch.setattr("FlareExposureEventCollector.parse_date_range", fake_parse_date_range)
     monkeypatch.setattr(
         "FlareExposureEventCollector.arg_to_datetime",
-        lambda _s: datetime.now(timezone.utc) - timedelta(days=10),
+        lambda _s: datetime.now(UTC) - timedelta(days=10),
     )
 
     # Blank first_fetch defaults to "30 days"; empty severity/category allowed when isFetchEvents is false
-    validate_fetch_ingestion_configuration({"api_key": "k", "first_fetch": "", "isFetchEvents": False})
+    validate_fetch_ingestion_configuration({"api_key": "k", "instance_tag": "lab-a", "first_fetch": "", "isFetchEvents": False})
     assert captured_backfills[-1] == "30 days"
+
+    with pytest.raises(DemistoException, match="Instance tag is required"):
+        validate_fetch_ingestion_configuration({"api_key": "k", "first_fetch": "", "isFetchEvents": False})
 
     # Reject "0 days", negative durations, and invalid values
     for bad in ("0 days", "0", "-5 days", "not-a-date"):
         with pytest.raises(DemistoException):
-            validate_fetch_ingestion_configuration({"api_key": "k", "first_fetch": bad})
+            validate_fetch_ingestion_configuration({"api_key": "k", "instance_tag": "lab-a", "first_fetch": bad})
 
     # When isFetchEvents is enabled, require at least one severity and one category
     with pytest.raises(DemistoException, match="At least one Flare severity"):
         validate_fetch_ingestion_configuration(
-            {"api_key": "k", "isFetchEvents": True, "severity": [], "event_types": ["Open Web — Pastes (open_web.paste)"]}
+            {
+                "api_key": "k",
+                "instance_tag": "lab-a",
+                "isFetchEvents": True,
+                "severity": [],
+                "event_types": ["Open Web — Pastes (open_web.paste)"],
+            }
         )
 
     with pytest.raises(DemistoException, match="At least one Flare category"):
         validate_fetch_ingestion_configuration(
-            {"api_key": "k", "isFetchEvents": True, "severity": ["High"], "event_types": []}
+            {"api_key": "k", "instance_tag": "lab-a", "isFetchEvents": True, "severity": ["High"], "event_types": []}
         )
 
     # Succeeds when both severity and category are selected
     validate_fetch_ingestion_configuration(
         {
             "api_key": "k",
+            "instance_tag": "lab-a",
             "isFetchEvents": True,
             "severity": ["High", "Critical"],
             "event_types": ["Open Web — Pastes (open_web.paste)"],
@@ -1585,20 +1606,22 @@ def test_indicator_initial_time_accepts_1_to_180_days():
 
 
 def test_all_documented_search_observables_map_to_native_indicator_types():
-    pattern = " OR ".join([
-        URL_PATTERN.strip("[]"),
-        IPV4_PATTERN.strip("[]"),
-        IPV6_PATTERN.strip("[]"),
-        DOMAIN_PATTERN.strip("[]"),
-        EMAIL_PATTERN.strip("[]"),
-        ASN_PATTERN.strip("[]"),
-        MUTEX_PATTERN.strip("[]"),
-        FILE_PATTERN.strip("[]"),
-        "user-account:account_login = 'soc-user'",
-        "windows-registry-key:key = 'HKLM\\\\Software\\\\Evil'",
-        "software:name = 'EvilTool'",
-        f"x509-certificate:hashes.'SHA-256' = '{SHA256}'",
-    ])
+    pattern = " OR ".join(
+        [
+            URL_PATTERN.strip("[]"),
+            IPV4_PATTERN.strip("[]"),
+            IPV6_PATTERN.strip("[]"),
+            DOMAIN_PATTERN.strip("[]"),
+            EMAIL_PATTERN.strip("[]"),
+            ASN_PATTERN.strip("[]"),
+            MUTEX_PATTERN.strip("[]"),
+            FILE_PATTERN.strip("[]"),
+            "user-account:account_login = 'soc-user'",
+            "windows-registry-key:key = 'HKLM\\\\Software\\\\Evil'",
+            "software:name = 'EvilTool'",
+            f"x509-certificate:hashes.'SHA-256' = '{SHA256}'",
+        ]
+    )
     indicators, rejected = map_indicator_entity(indicator_entity("indicator--many", f"[{pattern}]"))
     mapped = {item["observable_type"]: item for item in indicators}
     assert mapped["url"]["type"] == FeedIndicatorType.URL
@@ -1633,14 +1656,23 @@ def test_all_documented_search_observables_map_to_native_indicator_types():
 def test_domain_name_is_a_lookalike_and_other_observables_are_not_c2(monkeypatch):
     monkeypatch.setattr("FlareExposureEventCollector.utc_stamp", lambda moment=None: RUN_STAMP)
     created = []
-    pages = {None: {"items": [
-        indicator_entity("indicator--domain", DOMAIN_PATTERN),
-        indicator_entity("indicator--url", URL_PATTERN),
-        indicator_entity("indicator--c2", IPV4_PATTERN, kill_chain_phases=[{"phase_name": "command-and-control"}]),
-        indicator_entity("indicator--delivery", IPV4_PATTERN.replace("203.0.113.10", "203.0.113.11"), kill_chain_phases=[
-            {"phase_name": "delivery"},
-        ]),
-    ], "next": None}}
+    pages = {
+        None: {
+            "items": [
+                indicator_entity("indicator--domain", DOMAIN_PATTERN),
+                indicator_entity("indicator--url", URL_PATTERN),
+                indicator_entity("indicator--c2", IPV4_PATTERN, kill_chain_phases=[{"phase_name": "command-and-control"}]),
+                indicator_entity(
+                    "indicator--delivery",
+                    IPV4_PATTERN.replace("203.0.113.10", "203.0.113.11"),
+                    kill_chain_phases=[
+                        {"phase_name": "delivery"},
+                    ],
+                ),
+            ],
+            "next": None,
+        }
+    }
     summary = synchronize_indicators(
         EntityFake(pages),
         {"tenants": "17", "indicator_initial_time": "30 days"},
@@ -1703,10 +1735,15 @@ def test_bad_hash_does_not_drop_a_valid_hash_and_a_malformed_pattern_is_rejected
 
 
 def test_duplicate_observables_are_submitted_once():
-    pages = {None: {"items": [
-        indicator_entity("indicator--1", URL_PATTERN),
-        indicator_entity("indicator--2", URL_PATTERN),
-    ], "next": None}}
+    pages = {
+        None: {
+            "items": [
+                indicator_entity("indicator--1", URL_PATTERN),
+                indicator_entity("indicator--2", URL_PATTERN),
+            ],
+            "next": None,
+        }
+    }
     created = []
     summary = synchronize_indicators(
         EntityFake(pages),
@@ -1793,10 +1830,17 @@ def test_batch_failure_retries_each_indicator_and_keeps_the_checkpoint(monkeypat
             raise DemistoException("TIM unavailable")
 
     summary = synchronize_indicators(
-        EntityFake({None: {"items": [
-            indicator_entity("indicator--url", URL_PATTERN),
-            indicator_entity("indicator--mail", EMAIL_PATTERN),
-        ], "next": None}}),
+        EntityFake(
+            {
+                None: {
+                    "items": [
+                        indicator_entity("indicator--url", URL_PATTERN),
+                        indicator_entity("indicator--mail", EMAIL_PATTERN),
+                    ],
+                    "next": None,
+                }
+            }
+        ),
         {"tenants": "17", "indicator_initial_time": "30 days"},
         create=create,
     )
@@ -2078,7 +2122,7 @@ def test_promotion_result_leaves_ambiguous_posts_unconfirmed():
     forbidden.res = type("Response", (), {"status_code": 403})()
     assert promotion_result(auth) == "rejected"
     assert promotion_result(forbidden) == "rejected"
-    invalid_fields = DemistoException('HTTP 500 Invalid parameter names: action_file_name')
+    invalid_fields = DemistoException("HTTP 500 Invalid parameter names: action_file_name")
     invalid_fields.res = type("Response", (), {"status_code": 500})()
     assert promotion_result(invalid_fields) == "rejected"
     body_only = DemistoException("Error in API call [500] - Internal Server Error")
@@ -2287,7 +2331,6 @@ def test_promote_dap_events_dataset_failure_skips_alert(monkeypatch):
     def fail_send(events, vendor, product, **_kwargs):
         if events[0]["flare_event_id"] == "event-1":
             raise DemistoException("dataset unavailable")
-        return None
 
     monkeypatch.setattr("FlareExposureEventCollector.send_events_to_xsiam", fail_send)
     promoter = RecordingPromotion()
@@ -2410,8 +2453,13 @@ def test_promote_dap_events_retries_alert_when_dataset_row_exists(monkeypatch):
 def test_overlapping_alert_definitions_deduplicate_evt_101_and_keep_evt_102():
     """AD-001 and AD-002 overlap on EVT-101; EVT-102 is ingested once with AD-002 only."""
 
-    ad_001 = {**SAVED_ALERT, "id": "AD-001", "name": "Look-alike Domains",
-              "search_types": ["lookalike_discovery"], "risks": [4, 5]}
+    ad_001 = {
+        **SAVED_ALERT,
+        "id": "AD-001",
+        "name": "Look-alike Domains",
+        "search_types": ["lookalike_discovery"],
+        "risks": [4, 5],
+    }
     ad_002 = {
         **SAVED_ALERT,
         "id": "AD-002",
@@ -2846,12 +2894,8 @@ def test_direct_promotion_enabled_reads_configuration():
     assert direct_promotion_enabled({"enable_direct_alert_promotion": True})
     assert not direct_promotion_enabled({"enable_direct_alert_promotion": "false"})
     assert direct_promotion_enabled({"enable_direct_alert_promotion": "true"})
-    assert direct_promotion_enabled(
-        {"fetch_alerts": True, "enable_direct_alert_promotion": True}
-    )
-    assert direct_promotion_enabled(
-        {"fetch_alerts": False, "enable_direct_alert_promotion": True}
-    )
+    assert direct_promotion_enabled({"fetch_alerts": True, "enable_direct_alert_promotion": True})
+    assert direct_promotion_enabled({"fetch_alerts": False, "enable_direct_alert_promotion": True})
 
 
 def test_store_and_promote_marks_dap_rows(monkeypatch):
@@ -3715,7 +3759,6 @@ def test_alerts_dap_off_dataset_failure_holds_category_checkpoint(monkeypatch):
         if uid in fail_once:
             fail_once.discard(uid)
             raise DemistoException("dataset unavailable")
-        return None
 
     monkeypatch.setattr("FlareExposureEventCollector.send_events_to_xsiam", track_send)
     client = TwoEventAlertClient()
@@ -3803,7 +3846,6 @@ def test_alerts_partial_dataset_success_keeps_failed_event_retryable(monkeypatch
         if uid in fail_once:
             fail_once.discard(uid)
             raise DemistoException("dataset unavailable")
-        return None
 
     monkeypatch.setattr("FlareExposureEventCollector.send_events_to_xsiam", track_send)
     client = TwoEventAlertClient()
@@ -3828,7 +3870,6 @@ def test_alerts_two_definitions_failure_in_one_does_not_corrupt_the_other(monkey
         uid = events[0]["flare_event_id"]
         if uid in fail_uids:
             raise DemistoException("dataset unavailable")
-        return None
 
     monkeypatch.setattr("FlareExposureEventCollector.send_events_to_xsiam", track_send)
     good = {**SAVED_ALERT, "id": 1000, "name": "good", "search_types": ["leak"]}
@@ -3923,42 +3964,6 @@ class FakeActionClient:
         self.calls.append(("list_entity_relations", (tenant, entity_id, relation_types), {}))
         return {"relations": [{"type": "uses"}]}
 
-    def get_dap_sync_events(
-        self,
-        *,
-        tenant_key,
-        from_cursor,
-        matched_at_gte,
-        severities,
-        event_types,
-        statuses,
-        limit=None,
-        order="desc",
-    ):
-        self.calls.append(
-            (
-                "get_dap_sync_events",
-                (tenant_key, from_cursor),
-                {
-                    "matched_at_gte": matched_at_gte,
-                    "statuses": statuses,
-                    "severities": severities,
-                    "event_types": event_types,
-                    "limit": limit,
-                    "order": order,
-                },
-            )
-        )
-        if from_cursor is None:
-            return {
-                "items": [{"metadata": {"uid": "uid-1"}}],
-                "next": "cursor-2",
-            }
-        return {
-            "items": [{"metadata": {"uid": "uid-2"}}],
-            "next": None,
-        }
-
 
 def test_parse_event_uid_valid_and_invalid():
     from FlareExposureEventCollector import parse_event_uid
@@ -4024,61 +4029,6 @@ def test_identifier_alert_and_entity_list_commands():
         list_entity_relations_command(client, params, {"entity_id": "ent-1", "relation_types": "uses,targets"}).outputs_prefix
         == "Flare.EntityRelations"
     )
-
-
-def test_parse_target_uids_arg_and_flare_dap_sync_command(monkeypatch):
-    from FlareExposureEventCollector import _parse_target_uids_arg, flare_dap_sync_command
-
-    assert _parse_target_uids_arg("u1, u2") == {"u1", "u2"}
-    assert _parse_target_uids_arg('["u3", "u4"]') == {"u3", "u4"}
-    assert _parse_target_uids_arg(["u5", ""]) == {"u5"}
-    assert _parse_target_uids_arg("") is None
-
-    monkeypatch.setattr("FlareExposureEventCollector.backfill_start", lambda _s: "2026-01-01T00:00:00Z")
-    monkeypatch.setattr(
-        demisto,
-        "params",
-        lambda: {
-            "api_key": "test-key",
-            "tenants": "747671",
-            "fetch_method": "Fetch via Events",
-            "enable_direct_alert_promotion": True,
-        },
-    )
-    client = FakeActionClient()
-    res = flare_dap_sync_command(client, {"from": "7 days"})
-    assert res.outputs_prefix == "Flare.DAPSync"
-    assert res.outputs == {"uid": ["uid-1", "uid-2"]}
-    assert client.calls[0][2]["matched_at_gte"] == "2026-01-01T00:00:00Z"
-    assert client.calls[0][2]["limit"] == 40
-    assert client.calls[0][2]["order"] == "desc"
-
-    # Targeted UID lookup omits first_fetch matched_at cutoff (checks older events) and stops early once matched.
-    targeted_client = FakeActionClient()
-    targeted_res = flare_dap_sync_command(targeted_client, {"uids": "uid-1"})
-    assert targeted_res.outputs == {"uid": ["uid-1"]}
-    assert len(targeted_client.calls) == 1
-    assert targeted_client.calls[0][2]["matched_at_gte"] is None
-    assert targeted_client.calls[0][2]["limit"] == 100
-
-    # Explicit limit and max_pages enforce bounded pagination.
-    limited_client = FakeActionClient()
-    limited_res = flare_dap_sync_command(limited_client, {"limit": "1", "max_pages": "1"})
-    assert limited_res.outputs == {"uid": ["uid-1"]}
-    assert len(limited_client.calls) == 1
-
-    monkeypatch.setattr(
-        demisto,
-        "params",
-        lambda: {
-            "api_key": "test-key",
-            "tenants": "747671",
-            "fetch_method": "Fetch via Events",
-            "enable_direct_alert_promotion": False,
-        },
-    )
-    out_of_scope = flare_dap_sync_command(client, {"from": "7 days"})
-    assert out_of_scope.outputs == {"uid": []}
 
 
 def test_phase1_dap_lookup_cache_first_and_api_fallback():
@@ -4291,5 +4241,3 @@ def test_phase1_dap_snapshot_limit_covers_max_fetch():
     from FlareExposureEventCollector import DAP_EVENT_SNAPSHOT_LIMIT, MAX_EVENTS_CAP
 
     assert DAP_EVENT_SNAPSHOT_LIMIT >= MAX_EVENTS_CAP
-
-

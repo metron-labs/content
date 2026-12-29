@@ -1,4 +1,4 @@
-Here is a single list of War Room / Playground command examples for all 19 commands defined in your `Flare` integration YAML:
+Here is a single list of War Room / Playground command examples for the `Flare` integration commands:
 
 `!flare-get-events should_push_events="false" limit="10" from="7 days"` — Preview events from the past 7 days without storing them in XSIAM (or set `should_push_events="true"` to ingest).
 `!flare-get-event-details event_id="chat_message/telegram/testbench_chat_message_2fcd83fd-386b-4a26-9fd6-ce6d8a3fbce9"` — Retrieve full event details and its `data` block (with passwords stripped).
@@ -10,7 +10,7 @@ Here is a single list of War Room / Playground command examples for all 19 comma
 `!get-mapping-fields` — Return the Flare event and indicator fields supported by incoming mappers.
 `!flare-update-event-status event_id="evt_123,evt_456"` — Mark one or more Flare events as remediated (or pass `case_id="98765"` to mark events on that case).
 `!flare-populate-dap-finding-fields incident_id="1355366" alert_name="Flare - Event - flare-events-23 - chat_message/telegram/testbench_chat_message_2fcd83fd-386b-4a26-9fd6-ce6d8a3fbce9" fetch_full_event="true"` — Prepare Flare Finding layout field values from snapshot/event data for enrichment.
-`!flare-dap-sync limit="40"` — Run DAP maintenance to sync remediated/ignored Flare event states with XSIAM issues using a per-run budget of 40.
+`!flare-search-events-by-status status="remediated" from="30 days"` — Return Flare event UIDs that are remediated and matched in the last 30 days.
 `!flare-get-event-field-details event_uid="evt_123" field_path="data.matches"` — Expand a specific field path or array inside a Flare event.
 `!flare-get-event-ai-insights event_uid="evt_123"` — Retrieve AI-generated summary, analysis, and remediation guidance for an event.
 `!flare-execute-credential-action action_type="revoke" credential_ids="cred_101,cred_102"` — Run a lifecycle action on exposed credential IDs.

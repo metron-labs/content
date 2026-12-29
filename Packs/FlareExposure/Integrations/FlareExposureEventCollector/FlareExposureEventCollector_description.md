@@ -6,7 +6,7 @@ The integration exchanges your **API Key** for a Firework v4 token, polls the Fl
 - **Fetch via Alerts**: Reads enabled saved Flare alert definitions (`GET /firework/v4/alerts/`) and pulls matching events using each alert definition's own categories and severities instead of the instance filters.
 
 **Instance Tag & Tenant Scoping**
-Set **Instance tag** to a short identifier for the instance. It is stored on every event as `flare_instance_tag` and carried onto issues (`user_agent`) for filtering. Provide comma-separated numeric tenant IDs in **Flare tenants**, or leave blank to use the API key's default tenant.
+**Instance tag** is required. Set it to a short identifier unique to the instance. It is stored on every event as `flare_instance_tag` and carried onto issues (`user_agent`) for filtering and write-back. Provide comma-separated numeric tenant IDs in **Flare tenants**, or leave blank to use the API key's default tenant.
 
 **Direct Alert Promotion (DAP)**
 When **Enable Direct Alert Promotion** is enabled, events are tagged `flare_issue_mode=dap` (`xdm.event.outcome = "dap"`). Enable the pack's scheduled correlation rule **Flare - Event** (for Fetch via Events) or **Flare - Alert** (for Fetch via Alerts) to open issues while standard identifier-grouped correlation rules exclude `dap` rows. **Flare - Issue Finding Enrichment** (`FlarePopulateDAPFindingFields`) populates the **Flare Finding** tab on `Flare - Event` issues.

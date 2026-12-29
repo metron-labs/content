@@ -1,5 +1,5 @@
 args: []
-comment: Field-change-triggered script. When the issue status changes to Resolved, retrieves all contributing events of the issue via paginated getContributingEvents and runs flare-update-event-status for each xdm.event.id, only when enable_status_write_back is on in the Flare integration configuration. Assign it to the issue status field under Script to run when field changes.
+comment: Field-change-triggered script. When the issue status changes to Resolved, retrieves all contributing events of the issue via paginated getContributingEvents and runs flare-update-event-status for each xdm.event.id on the Flare instance that matches the event instance tag, only when enable_status_write_back is on for that instance. Assign it to the issue status field under Script to run when field changes.
 commonfields:
   id: FlareIssueClosureWriteback
   version: -1

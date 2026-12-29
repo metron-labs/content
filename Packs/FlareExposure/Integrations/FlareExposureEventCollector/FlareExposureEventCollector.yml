@@ -11,9 +11,9 @@ configuration:
   - display: Instance tag
     name: instance_tag
     type: 0
-    required: false
+    required: true
     section: Connect
-    additionalinfo: Label added to collected events to identify which integration instance ingested them.
+    additionalinfo: Required unique label written onto collected events as flare_instance_tag. Write-back and issue grouping use this value to identify the Flare instance. Use a different tag on each Flare instance.
   - display: Server URL
     name: url
     defaultvalue: https://api.flare.io
@@ -38,7 +38,7 @@ configuration:
   #   type: 0
   #   required: false
   #   section: Connect
-  #   additionalinfo: Cortex API URL used by the case-closure playbook, flare-dap-sync maintenance, and optional manual commands. Not required for dataset ingest or correlation-only fetch. Example, https://api-<tenant>.xdr.<region>.paloaltonetworks.com.
+  #   additionalinfo: Cortex API URL used by the case-closure playbook and optional manual commands. Not required for dataset ingest or correlation-only fetch. Example, https://api-<tenant>.xdr.<region>.paloaltonetworks.com.
   # - display: XSIAM API Key
   #   name: xsiam_api_key
   #   type: 4
@@ -329,24 +329,6 @@ script:
         - name: fetch_full_event
           description: When true, call the Flare event API if the dataset snapshot is missing.
           defaultValue: "true"
-    - name: flare-dap-sync
-      description: Queries Flare for terminal (remediated or ignored) event UIDs in Fetch via Events + Direct Alert Promotion scope for DAP status synchronization.
-      arguments:
-        - name: limit
-          description: Maximum number of terminal event UIDs to return when uids is not specified (default 40).
-          defaultValue: "40"
-        - name: from
-          description: Optional matched_at lookback override (for example, 30 days or ISO-8601). Omitted by default during targeted uids lookups so older open issues remain eligible.
-        - name: uids
-          description: Optional comma-separated list or JSON array of candidate Flare event UIDs for targeted terminal-status lookup.
-          isArray: true
-        - name: max_pages
-          description: Maximum number of Flare tenant search pages to scan per tenant (default 20, up to 100 events per page).
-          defaultValue: "20"
-      outputs:
-        - contextPath: Flare.DAPSync.uid
-          description: Terminal (remediated or ignored) Flare event UIDs found in Flare.
-          type: Unknown
     - name: flare-search-events-by-status
       description: Returns the UIDs of all Flare events in one terminal status (remediated or ignored) with matched_at since a start date. Without from, the start date is the configured initial backfill.
       arguments:

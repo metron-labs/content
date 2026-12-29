@@ -128,7 +128,25 @@ def test_phase2_correlation_rules_severity_ranking_and_investigation_queries() -
     assert '"Severity: ", display_severity' in low_xql
     assert 'if(max_severity_rank = 2, "Low", "Informational")' in low_xql
 
-    # 4. All 8 non-DAP rules filter xdm.observer.name and exclude DAP rows in investigation_query_link.
+    # 4. Category rules rank severity the same way as Flare - Alert, so a mixed group keeps the highest value.
+    category_files = [
+        "FlareExposure_LeakedCredentials.yml",
+        "FlareExposure_OpenWeb.yml",
+        "FlareExposure_IllicitNetworks.yml",
+        "FlareExposure_LookalikeDomains.yml",
+    ]
+    for filename in category_files:
+        rule = yaml.safe_load((rules_dir / filename).read_text())
+        xql = rule["xql_query"]
+        assert "max(xdm.alert.severity)" not in xql, filename
+        assert 'if(xdm.alert.severity = "critical", 5' in xql, filename
+        assert "max(severity_rank) as max_severity_rank" in xql, filename
+        assert 'if(max_severity_rank = 5, "critical"' in xql, filename
+        assert '"Severity: ", flare_severity' in xql, filename
+        assert rule["severity"] == "User Defined", filename
+        assert rule["user_defined_severity"] == "flare_severity", filename
+
+    # 5. All 8 non-DAP rules filter xdm.observer.name and exclude DAP rows in investigation_query_link.
     non_dap_files = [
         "FlareExposure_Critical.yml",
         "FlareExposure_High.yml",

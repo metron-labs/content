@@ -4,7 +4,7 @@ import pytest
 
 import demistomock as demisto
 from CommonServerPython import DemistoException, EntryType, entryTypes
-from FlareIssueClosureWriteback import fetch_all_contributing_events, run_writeback
+from FlareIssueClosureWriteback import fetch_all_contributing_events, resolve_instance, run_writeback
 
 
 def _instances(monkeypatch, instances: dict[str, dict]) -> None:
@@ -14,7 +14,11 @@ def _instances(monkeypatch, instances: dict[str, dict]) -> None:
                 {
                     "name": name,
                     "brand": "Flare",
-                    "configvalues": {"enable_status_write_back": cfg.get("write_back", True)},
+                    "enabled": cfg.get("enabled", True),
+                    "configvalues": {
+                        "enable_status_write_back": cfg.get("write_back", True),
+                        "instance_tag": cfg.get("instance_tag", ""),
+                    },
                 }
                 for name, cfg in instances.items()
             ]
@@ -63,38 +67,69 @@ def test_run_writeback_ignores_status_changes_that_are_not_resolved(monkeypatch)
 def test_run_writeback_calls_update_event_status_once_per_uid(monkeypatch):
     action_calls = []
     monkeypatch.setattr(demisto, "incident", lambda: {"id": "101"})
-    _instances(monkeypatch, {"Flare_prod": {}})
+    _instances(monkeypatch, {"Flare_prod": {"instance_tag": "prod"}})
 
     def fake_execute(cmd, args):
         if cmd == "getContributingEvents":
             assert args["alert_ids"] == "101"
             if args["page"] != "0":
                 return _events_entry([])
-            return _events_entry([{"xdm.event.id": "uid-1"}, {"xdm.event.id": "uid-2"}, {"xdm.event.id": "uid-1"}])
+            return _events_entry(
+                [
+                    {"xdm.event.id": "uid-1", "xdm.observer.name": "prod"},
+                    {"xdm.event.id": "uid-2", "xdm.observer.name": "prod"},
+                    {"xdm.event.id": "uid-1", "xdm.observer.name": "prod"},
+                ]
+            )
         action_calls.append((cmd, args))
         return _note({})
 
     monkeypatch.setattr(demisto, "executeCommand", fake_execute)
     result = run_writeback({"new": "Resolved - Known Issue", "old": "New"})
     assert action_calls == [
-        ("flare-update-event-status", {"event_id": "uid-1"}),
-        ("flare-update-event-status", {"event_id": "uid-2"}),
+        ("flare-update-event-status", {"event_id": "uid-1", "using": "Flare_prod"}),
+        ("flare-update-event-status", {"event_id": "uid-2", "using": "Flare_prod"}),
     ]
     assert result.outputs["SucceededUIDs"] == ["uid-1", "uid-2"]
     assert result.outputs["FailedUIDs"] == []
     assert result.entry_type == EntryType.NOTE
 
 
-def test_run_writeback_continues_after_an_individual_uid_fails(monkeypatch):
-    action_uids = []
+def test_run_writeback_uses_only_the_instance_the_issue_came_from(monkeypatch):
+    action_calls = []
     monkeypatch.setattr(demisto, "incident", lambda: {"id": "101"})
-    _instances(monkeypatch, {"Flare_prod": {}})
+    _instances(
+        monkeypatch,
+        {
+            "Flare_tenant_a": {"instance_tag": "tenant-a", "write_back": True},
+            "Flare_tenant_b": {"instance_tag": "tenant-b", "write_back": True},
+        },
+    )
 
     def fake_execute(cmd, args):
         if cmd == "getContributingEvents":
-            events = [{"xdm.event.id": f"uid-{i}"} for i in (1, 2, 3)]
+            events = [{"xdm.event.id": "uid-a", "xdm.observer.name": "tenant-a"}]
+            return _events_entry(events) if args["page"] == "0" else _events_entry([])
+        action_calls.append((cmd, args))
+        return _note({})
+
+    monkeypatch.setattr(demisto, "executeCommand", fake_execute)
+    result = run_writeback({"new": "Resolved - Other"})
+    assert action_calls == [("flare-update-event-status", {"event_id": "uid-a", "using": "Flare_tenant_a"})]
+    assert result.outputs["SucceededUIDs"] == ["uid-a"]
+
+
+def test_run_writeback_continues_after_an_individual_uid_fails(monkeypatch):
+    action_uids = []
+    monkeypatch.setattr(demisto, "incident", lambda: {"id": "101"})
+    _instances(monkeypatch, {"Flare_prod": {"instance_tag": "prod"}})
+
+    def fake_execute(cmd, args):
+        if cmd == "getContributingEvents":
+            events = [{"xdm.event.id": f"uid-{i}", "xdm.observer.name": "prod"} for i in (1, 2, 3)]
             return _events_entry(events) if args["page"] == "0" else _events_entry([])
         action_uids.append(args["event_id"])
+        assert args["using"] == "Flare_prod"
         return _error() if args["event_id"] == "uid-2" else _note({})
 
     monkeypatch.setattr(demisto, "executeCommand", fake_execute)
@@ -118,6 +153,39 @@ def test_run_writeback_skips_everything_when_write_back_is_off(monkeypatch):
     result = run_writeback({"new": "Resolved - Other"})
     assert "enable_status_write_back is off" in result.readable_output
     assert result.outputs is None
+
+
+def test_run_writeback_skips_when_the_source_instance_has_write_back_off(monkeypatch):
+    monkeypatch.setattr(demisto, "incident", lambda: {"id": "101"})
+    _instances(
+        monkeypatch,
+        {
+            "Flare_tenant_a": {"instance_tag": "tenant-a", "write_back": False},
+            "Flare_tenant_b": {"instance_tag": "tenant-b", "write_back": True},
+        },
+    )
+
+    def fake_execute(cmd, args):
+        if cmd == "getContributingEvents":
+            events = [{"xdm.event.id": "uid-a", "xdm.observer.name": "tenant-a"}]
+            return _events_entry(events) if args["page"] == "0" else _events_entry([])
+        raise AssertionError("write-back should not run on another tenant")
+
+    monkeypatch.setattr(demisto, "executeCommand", fake_execute)
+    result = run_writeback({"new": "Resolved - Other"})
+    assert "enable_status_write_back is off" in result.readable_output
+    assert result.outputs is None
+
+
+def test_resolve_instance_requires_a_unique_tag_when_several_instances_exist():
+    instances = [
+        {"name": "Flare_a", "configvalues": {"instance_tag": "shared"}},
+        {"name": "Flare_b", "configvalues": {"instance_tag": "shared"}},
+    ]
+    with pytest.raises(DemistoException, match="more than one Flare instance"):
+        resolve_instance("shared", instances)
+    with pytest.raises(DemistoException, match="no instance tag"):
+        resolve_instance("", instances)
 
 
 def test_run_writeback_errors_when_issue_id_is_missing(monkeypatch):
