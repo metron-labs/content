@@ -1,0 +1,33 @@
+{
+    "id": "incident_flareeventdetails",
+    "version": -1,
+    "name": "Flare Event Details",
+    "ownerOnly": false,
+    "description": "Ordered event-type-specific details from the Flare event data object.",
+    "cliName": "flareeventdetails",
+    "type": "longText",
+    "closeForm": false,
+    "editForm": true,
+    "required": false,
+    "neverSetAsRequired": false,
+    "isReadOnly": false,
+    "useAsKpi": false,
+    "locked": false,
+    "system": false,
+    "content": true,
+    "group": 0,
+    "hidden": false,
+    "associatedTypes": [
+        "Flare Issue"
+    ],
+    "associatedToAll": true,
+    "unmapped": false,
+    "unsearchable": false,
+    "caseInsensitive": true,
+    "sla": 0,
+    "threshold": 72,
+    "fromVersion": "8.4.0",
+    "supportedModules": [
+        "xsiam"
+    ]
+}

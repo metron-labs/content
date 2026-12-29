@@ -1,0 +1,25 @@
+Here is a single list of War Room / Playground command examples for the `Flare` integration commands:
+
+`!flare-get-events should_push_events="false" limit="10" from="7 days"` — Preview events from the past 7 days without storing them in XSIAM (or set `should_push_events="true"` to ingest).
+`!flare-get-event-details event_id="chat_message/telegram/testbench_chat_message_2fcd83fd-386b-4a26-9fd6-ce6d8a3fbce9"` — Retrieve full event details and its `data` block (with passwords stripped).
+`!flare-get-profile` — Retrieve the Flare account profile associated with the configured API key.
+`!flare-get-tenants` — List accessible Flare tenant IDs for the configured API key.
+`!flare-get-credentials tenant_id="12345" limit="20"` — Retrieve a page of leaked credentials for a tenant (passwords stripped).
+`!flare-exposure-get-indicators limit="50"` — Preview indicator entities from Global Entity Search without writing to TIM or advancing the checkpoint.
+`!flare-exposure-ingest-indicators` — Import indicator entities from Global Entity Search into Cortex XSIAM Threat Intelligence Management.
+`!get-mapping-fields` — Return the Flare event and indicator fields supported by incoming mappers.
+`!flare-update-event-status event_id="evt_123,evt_456"` — Mark one or more Flare events as remediated (or pass `case_id="98765"` to mark events on that case).
+`!flare-populate-dap-finding-fields incident_id="1355366" alert_name="Flare - Event - flare-events-23 - chat_message/telegram/testbench_chat_message_2fcd83fd-386b-4a26-9fd6-ce6d8a3fbce9" fetch_full_event="true"` — Prepare Flare Finding layout field values from snapshot/event data for enrichment.
+`!flare-search-events-by-status status="remediated" from="30 days"` — Return Flare event UIDs that are remediated and matched in the last 30 days.
+`!flare-get-event-field-details event_uid="evt_123" field_path="data.matches"` — Expand a specific field path or array inside a Flare event.
+`!flare-get-event-ai-insights event_uid="evt_123"` — Retrieve AI-generated summary, analysis, and remediation guidance for an event.
+`!flare-execute-credential-action action_type="revoke" credential_ids="cred_101,cred_102"` — Run a lifecycle action on exposed credential IDs.
+`!flare-update-tenant-metadata event_uid="evt_123" severity="high" tags="priority,reviewed" notes="Confirmed via triage"` — Update custom severity, tags, or internal notes on a Flare event.
+`!flare-explain-identifier-match event_uid="evt_123" identifier_id="id_789"` — Inspect why an event matched a specific monitored identifier.
+`!flare-list-identifiers type="domain" status="active" limit="20" offset="0"` — List monitored identifiers with optional filters and pagination.
+`!flare-get-identifier-details identifier_id="id_789"` — Retrieve full metadata, scope, and configuration for a monitored identifier.
+`!flare-list-alerts limit="20" offset="0"` — List configured threat alert rules across the tenant.
+`!flare-list-alert-channels type="webhook" limit="20" offset="0"` — List configured notification channels (such as Slack, Email, Webhook, Jira, or Teams).
+`!flare-list-entities query="ransomware" limit="20" offset="0"` — Search and list threat entities such as threat actors, malware families, or infrastructure.
+`!flare-get-entity-details entity_id="ent_456"` — Retrieve detailed profile metadata, aliases, and history for a threat entity.
+`!flare-list-entity-relations entity_id="ent_456"` — Retrieve graph relationships linked to a threat entity.

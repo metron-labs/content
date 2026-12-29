@@ -1,0 +1,38 @@
+args: []
+comment: Field-change-triggered script. When the issue status changes to Resolved, retrieves all contributing events of the issue via paginated getContributingEvents and runs flare-update-event-status for each xdm.event.id on the Flare instance that matches the event instance tag, only when enable_status_write_back is on for that instance. Assign it to the issue status field under Script to run when field changes.
+commonfields:
+  id: FlareIssueClosureWriteback
+  version: -1
+dockerimage: demisto/python3:3.12.12.5490952
+enabled: true
+name: FlareIssueClosureWriteback
+outputs:
+- contextPath: Flare.StatusWriteback.IssueID
+  description: The resolved issue ID.
+  type: String
+- contextPath: Flare.StatusWriteback.SucceededUIDs
+  description: Flare Event UIDs marked remediated.
+  type: Unknown
+- contextPath: Flare.StatusWriteback.FailedUIDs
+  description: Flare Event UIDs that failed.
+  type: Unknown
+- contextPath: Flare.StatusWriteback.Errors
+  description: Retrieval or remediation error messages.
+  type: Unknown
+runas: DBotWeakRole
+script: ''
+scripttarget: 0
+subtype: python3
+tags:
+- field-change-triggered
+- Flare
+type: python
+fromversion: 8.15.0
+marketplaces:
+- marketplacev2
+- platform
+supportedModules:
+- xsiam
+tests:
+- No tests (auto formatted)
+runonce: false

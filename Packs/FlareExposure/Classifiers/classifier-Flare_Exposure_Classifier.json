@@ -1,0 +1,23 @@
+{
+    "defaultIncidentType": "Flare Issue",
+    "description": "Classifies a fetched Flare exposure event (including flare_issue_mode=dap tenant-feed rows) as a Flare Issue when flare_event_id is present.",
+    "feed": false,
+    "fromVersion": "6.10.0",
+    "id": "Flare_Exposure_Classifier",
+    "keyTypeMap": {
+        "Flare Issue": "Flare Issue"
+    },
+    "name": "Flare_Exposure_Classifier",
+    "propagationLabels": [
+        "all"
+    ],
+    "supportedModules": [
+        "xsiam"
+    ],
+    "transformer": {
+        "complex": null,
+        "simple": "flare_event_id"
+    },
+    "type": "classification",
+    "version": -1
+}

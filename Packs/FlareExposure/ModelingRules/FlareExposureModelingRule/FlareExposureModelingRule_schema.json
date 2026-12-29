@@ -1,0 +1,188 @@
+{
+    "flare_events_raw": {
+        "flare_event_id": {
+            "type": "string",
+            "is_array": false
+        },
+        "flare_tenant_id": {
+            "type": "string",
+            "is_array": false
+        },
+        "flare_instance_tag": {
+            "type": "string",
+            "is_array": false
+        },
+        "flare_category": {
+            "type": "string",
+            "is_array": false
+        },
+        "issue_name": {
+            "type": "string",
+            "is_array": false
+        },
+        "issue_description": {
+            "type": "string",
+            "is_array": false
+        },
+        "issue_tags": {
+            "type": "string",
+            "is_array": true
+        },
+        "matched_at": {
+            "type": "string",
+            "is_array": false
+        },
+        "estimated_created_at": {
+            "type": "string",
+            "is_array": false
+        },
+        "event_type": {
+            "type": "string",
+            "is_array": false
+        },
+        "severity": {
+            "type": "string",
+            "is_array": false
+        },
+        "flare_url": {
+            "type": "string",
+            "is_array": false
+        },
+        "full_event_type": {
+            "type": "string",
+            "is_array": false
+        },
+        "source_url": {
+            "type": "string",
+            "is_array": false
+        },
+        "event_data": {
+            "type": "string",
+            "is_array": false
+        },
+        "flare_full_event_body": {
+            "type": "string",
+            "is_array": false
+        },
+        "event_description": {
+            "type": "string",
+            "is_array": false
+        },
+        "identity_name": {
+            "type": "string",
+            "is_array": false
+        },
+        "identity_email": {
+            "type": "string",
+            "is_array": false
+        },
+        "identity_username": {
+            "type": "string",
+            "is_array": false
+        },
+        "identity_password": {
+            "type": "string",
+            "is_array": false
+        },
+        "email": {
+            "type": "string",
+            "is_array": false
+        },
+        "username": {
+            "type": "string",
+            "is_array": false
+        },
+        "target_user": {
+            "type": "string",
+            "is_array": false
+        },
+        "domain": {
+            "type": "string",
+            "is_array": false
+        },
+        "ipv4": {
+            "type": "string",
+            "is_array": false
+        },
+        "ipv6": {
+            "type": "string",
+            "is_array": false
+        },
+        "grouping_id": {
+            "type": "string",
+            "is_array": false
+        },
+        "grouping_name": {
+            "type": "string",
+            "is_array": false
+        },
+        "grouping_key": {
+            "type": "string",
+            "is_array": false
+        },
+        "flare_alert_id": {
+            "type": "string",
+            "is_array": false
+        },
+        "flare_alert_name": {
+            "type": "string",
+            "is_array": false
+        },
+        "flare_alert_ids": {
+            "type": "string",
+            "is_array": true
+        },
+        "flare_alert_names": {
+            "type": "string",
+            "is_array": true
+        },
+        "identifier_ids": {
+            "type": "string",
+            "is_array": true
+        },
+        "identifier_names": {
+            "type": "string",
+            "is_array": true
+        },
+        "emails": {
+            "type": "string",
+            "is_array": true
+        },
+        "usernames": {
+            "type": "string",
+            "is_array": true
+        },
+        "domains": {
+            "type": "string",
+            "is_array": true
+        },
+        "ip_addresses": {
+            "type": "string",
+            "is_array": true
+        },
+        "raw_feed": {
+            "type": "string",
+            "is_array": false
+        },
+        "flare_issue_mode": {
+            "type": "string",
+            "is_array": false
+        },
+        "flare_full_event_fetched": {
+            "type": "string",
+            "is_array": false
+        },
+        "flare_tenant_search_context": {
+            "type": "string",
+            "is_array": false
+        },
+        "flare_full_event_data_details": {
+            "type": "string",
+            "is_array": false
+        },
+        "flare_identifiers_detail": {
+            "type": "string",
+            "is_array": false
+        }
+    }
+}

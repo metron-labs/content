@@ -1,0 +1,31 @@
+{
+    "name": "Flare",
+    "id": "FlareExposure",
+    "description": "Collects Flare threat exposure events into Cortex XSIAM, normalizes them to XDM, and opens one issue per Flare identifier and severity.",
+    "support": "partner",
+    "currentVersion": "1.1.3",
+    "author": "Flare",
+    "url": "https://flare.io",
+    "email": "",
+    "categories": [
+        "Analytics & SIEM"
+    ],
+    "tags": [
+        "Security",
+        "Threat Intelligence"
+    ],
+    "useCases": [
+        "Threat Intelligence Management"
+    ],
+    "keywords": [
+        "flare",
+        "threat intelligence"
+    ],
+    "marketplaces": [
+        "marketplacev2",
+        "platform"
+    ],
+    "supportedModules": [
+        "xsiam"
+    ]
+}

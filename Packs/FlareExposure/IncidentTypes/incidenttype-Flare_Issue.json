@@ -1,0 +1,27 @@
+{
+    "autorun": false,
+    "color": "#1B3A6B",
+    "days": 0,
+    "daysR": 0,
+    "default": false,
+    "detached": false,
+    "disabled": false,
+    "extractSettings": {
+        "fieldCliNameToExtractSettings": {},
+        "mode": "All"
+    },
+    "fromVersion": "8.4.0",
+    "hours": 0,
+    "hoursR": 0,
+    "id": "Flare Issue",
+    "layout": "Flare_Event",
+    "locked": false,
+    "name": "Flare Issue",
+    "playbookId": "",
+    "readonly": false,
+    "reputationCalc": 0,
+    "system": false,
+    "version": -1,
+    "weeks": 0,
+    "weeksR": 0
+}

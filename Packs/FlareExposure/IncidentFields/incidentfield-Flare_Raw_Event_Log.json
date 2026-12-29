@@ -1,0 +1,33 @@
+{
+    "id": "incident_flareraweventlog",
+    "version": -1,
+    "name": "Flare Raw Event Log",
+    "ownerOnly": false,
+    "description": "Full Flare GET /events/{uid} response as JSON (flare_full_event_body). Includes metadata, event_type, and data with secrets; not the tenant search feed.",
+    "cliName": "flareraweventlog",
+    "type": "longText",
+    "closeForm": false,
+    "editForm": true,
+    "required": false,
+    "neverSetAsRequired": false,
+    "isReadOnly": false,
+    "useAsKpi": false,
+    "locked": false,
+    "system": false,
+    "content": true,
+    "group": 0,
+    "hidden": false,
+    "associatedTypes": [
+        "Flare Issue"
+    ],
+    "associatedToAll": true,
+    "unmapped": false,
+    "unsearchable": false,
+    "caseInsensitive": true,
+    "sla": 0,
+    "threshold": 72,
+    "fromVersion": "8.4.0",
+    "supportedModules": [
+        "xsiam"
+    ]
+}

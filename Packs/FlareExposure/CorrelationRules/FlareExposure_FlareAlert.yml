@@ -1,0 +1,55 @@
+alert_category: OTHER
+alert_description: $event_description
+alert_fields:
+  actor_effective_username: summary_identifier
+  action_file_name: alert_definition_name
+  agent_hostname: target_domain
+  action_local_ip: target_ipv4
+  action_remote_ip: target_ipv6
+  fw_url_domain: target_url
+  user_agent: xdm.observer.name
+# Do not edit the alert_name
+alert_name: Flare - Alert - $xdm.observer.name - $alert_definition_name
+crontab: '*/10 * * * *'
+dataset: alerts
+description: Every 10 minutes, opens one issue for each Flare alert definition that has dap-tagged events from Fetch Via Alerts in the last 24 hours. Events are grouped by Flare alert definition id (xdm.event.operation_sub_type) and integration instance tag (xdm.observer.name). Matching dataset rows are attached as issue evidence. Identifier-based pack rules exclude dap rows so they do not duplicate this rule. Suppression is one issue per alert definition and instance per 24 hours; later events in the window stay in the dataset and may match after suppression expires.
+drilldown_query_timeframe: ALERT
+execution_mode: SCHEDULED
+global_rule_id: a8e3f1b2-9c4d-4e5f-a6b7-8d9e0f1a2b3c
+investigation_query_link: 'datamodel dataset = flare_events_raw
+
+
+  | filter coalesce(xdm.event.outcome, "") = "dap" and coalesce(xdm.event.operation_sub_type, "") != "" and xdm.event.operation_sub_type = $xdm.event.operation_sub_type and xdm.observer.name = $xdm.observer.name
+
+  | fields xdm.event.id, xdm.event.type, xdm.event.description, xdm.target.resource.id, xdm.target.resource.name, xdm.target.resource.type, xdm.target.user.username, xdm.target.domain, xdm.target.ipv4, xdm.target.ipv6, xdm.target.url, xdm.alert.name, xdm.alert.severity, xdm.alert.subcategory, xdm.event.outcome, xdm.event.operation_sub_type, xdm.event.original_event_type, xdm.observer.name'
+mapping_strategy: CUSTOM
+mitre_defs: {}
+name: Flare - Alert
+search_window: 24 hours
+severity: User Defined
+suppression_duration: 24 hours
+suppression_enabled: true
+suppression_fields: xdm.event.operation_sub_type|xdm.observer.name
+supportedModules:
+- xsiam
+user_defined_category: null
+user_defined_severity: flare_severity
+xql_query: 'datamodel dataset = flare_events_raw
+
+
+  | filter coalesce(xdm.event.outcome, "") = "dap"
+
+  | filter coalesce(xdm.event.operation_sub_type, "") != ""
+
+  | alter severity_rank = if(xdm.alert.severity = "critical", 5, if(xdm.alert.severity = "high", 4, if(xdm.alert.severity = "medium", 3, if(xdm.alert.severity = "low", 2, if(xdm.alert.severity = "info", 1, 0)))))
+
+  | comp count(xdm.event.id) as event_count, values(xdm.event.id) as event_ids, values(xdm.event.type) as event_types, max(xdm.event.type) as event_type, max(xdm.target.domain) as target_domain, min(xdm.target.domain) as target_domain_min, max(xdm.target.ipv4) as target_ipv4, max(xdm.target.ipv6) as target_ipv6, max(xdm.target.url) as target_url, max(xdm.target.resource.name) as summary_identifier , max(xdm.event.original_event_type) as alert_definition_name, max(severity_rank) as max_severity_rank by xdm.event.operation_sub_type, xdm.observer.name
+
+  | alter flare_severity = if(max_severity_rank = 5, "critical", if(max_severity_rank = 4, "high", if(max_severity_rank = 3, "medium", if(max_severity_rank = 2, "low", "informational"))))
+
+  | alter target_domain = if(target_domain = target_domain_min and target_domain != "", target_domain, null), target_ipv6 = if(target_ipv6 != "", target_ipv6, null), target_ipv4 = if(target_ipv4 != "" and target_ipv4 != "0.0.0.0", target_ipv4, null), target_url = if(event_count = 1 and target_url != "", target_url, null)
+
+  | alter event_description = concat("Flare Exposure Summary", """\n""", "Flare Issue Mode : Direct Alert Promotion", """\n""", "Flare alert definition ID: ", xdm.event.operation_sub_type, """\n""", "Flare alert definition name: ", coalesce(alert_definition_name, ""), """\n""", "Instance: ", xdm.observer.name, """\n""", "Highest event severity: ", coalesce(flare_severity, ""), """\n""", "Identifier: ", summary_identifier, """\n""", "Event count: ", to_string(event_count))
+
+  | filter event_count > 0'
+fromversion: 8.15.0

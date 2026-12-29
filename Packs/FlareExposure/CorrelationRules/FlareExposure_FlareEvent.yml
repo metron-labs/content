@@ -1,0 +1,58 @@
+alert_category: User Defined
+user_defined_category: event_type
+alert_description: $event_description
+alert_fields:
+  actor_effective_username: summary_identifier
+  action_file_name: summary_identifier
+  agent_hostname: target_domain
+  action_local_ip: target_ipv4
+  action_remote_ip: target_ipv6
+  fw_url_domain: target_url
+  user_agent: xdm.observer.name
+# Do not edit the alert_name
+alert_name: Flare - Event - $xdm.observer.name - $xdm.event.id
+crontab: '*/10 * * * *'
+dataset: alerts
+description: Every 10 minutes, opens one issue for each dap-tagged tenant-feed event (no Flare alert definition) in the last 24 hours. Events are grouped by xdm.event.id and integration instance tag. Matching dataset rows are attached as issue evidence. Identifier-based pack rules exclude dap rows. Fetch Via Alerts + Direct Alert Promotion rows with a Flare alert definition are handled by Flare - Alert Definition Exposure. Suppression is one issue per event UID and instance per 24 hours.
+drilldown_query_timeframe: ALERT
+execution_mode: SCHEDULED
+playbook_id: Flare - Issue Finding Enrichment
+global_rule_id: b7c4e2a1-5d83-4f9b-9e12-6a8d3f0c1b5e
+investigation_query_link: 'datamodel dataset = flare_events_raw
+
+
+  | filter coalesce(xdm.event.outcome, "") = "dap" and coalesce(xdm.event.operation_sub_type, "") = "" and xdm.event.id = $xdm.event.id and xdm.observer.name = $xdm.observer.name
+
+  | fields xdm.event.id, xdm.event.type, xdm.event.description, xdm.target.resource.id, xdm.target.resource.name, xdm.target.resource.type, xdm.target.user.username, xdm.target.domain, xdm.target.ipv4, xdm.target.ipv6, xdm.target.url, xdm.alert.name, xdm.alert.severity, xdm.alert.subcategory, xdm.event.outcome, xdm.event.original_event_type, xdm.observer.name, xdm.source.cloud.project_id'
+mapping_strategy: CUSTOM
+mitre_defs: {}
+name: Flare - Event
+severity: User Defined
+user_defined_severity: flare_severity
+search_window: 24 hours
+suppression_duration: 24 hours
+suppression_enabled: true
+suppression_fields: xdm.event.id|xdm.observer.name
+supportedModules:
+- xsiam
+xql_query: 'datamodel dataset = flare_events_raw
+
+
+  | filter coalesce(xdm.event.outcome, "") = "dap"
+
+  | filter coalesce(xdm.event.operation_sub_type, "") = ""
+
+  | filter coalesce(xdm.event.id, "") != ""
+
+  | alter severity_rank = if(xdm.alert.severity = "critical", 5, if(xdm.alert.severity = "high", 4, if(xdm.alert.severity = "medium", 3, if(xdm.alert.severity = "low", 2, if(xdm.alert.severity = "info", 1, 0)))))
+
+  | comp count(xdm.event.id) as event_count, values(xdm.event.id) as event_ids, max(xdm.event.outcome) as flare_issue_mode, max(xdm.target.domain) as target_domain, min(xdm.target.domain) as target_domain_min, max(xdm.target.ipv4) as target_ipv4, max(xdm.target.ipv6) as target_ipv6, max(xdm.target.url) as target_url, max(xdm.target.resource.name) as summary_identifier, max(severity_rank) as max_severity_rank, max(xdm.event.type) as event_type, max(xdm.event.description) as event_description by xdm.event.id, xdm.observer.name
+
+  | alter event_type = if(coalesce(event_type, "") = "", "Other", event_type)
+
+  | alter flare_severity = if(max_severity_rank = 5, "critical", if(max_severity_rank = 4, "high", if(max_severity_rank = 3, "medium", if(max_severity_rank = 2, "low", "informational"))))
+
+  | alter target_domain = if(target_domain = target_domain_min and target_domain != "", target_domain, null), target_ipv6 = if(target_ipv6 != "", target_ipv6, null), target_ipv4 = if(target_ipv4 != "" and target_ipv4 != "0.0.0.0", target_ipv4, null), target_url = if(event_count = 1 and target_url != "", target_url, null)
+
+  | filter event_count > 0'
+fromversion: 8.15.0
