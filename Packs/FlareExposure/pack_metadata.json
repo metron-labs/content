@@ -3,7 +3,7 @@
     "id": "FlareExposure",
     "description": "Collects Flare threat exposure events into Cortex XSIAM, normalizes them to XDM, and opens one issue per Flare identifier and severity.",
     "support": "partner",
-    "currentVersion": "1.1.2",
+    "currentVersion": "1.1.3",
     "author": "Flare",
     "url": "https://flare.io",
     "email": "",

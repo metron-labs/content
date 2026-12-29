@@ -127,7 +127,8 @@ DAP_ISSUE_MODE_LAYOUT_TAG = "flare/issue_mode/dap"
 EVENT_EXPAND_ENDPOINT = "/firework/v4/events/_expand"
 EVENT_AI_INSIGHTS_ENDPOINT = "/firework/v2/activities/{index}/{source}/{id}/ai_assistance"
 CREDENTIAL_ACTIONS_ENDPOINT = "/firework/v4/credentials/actions"
-EVENT_TENANT_METADATA_ENDPOINT = "/firework/v4/events/tenant/metadata"  # Confirm /firework/v4/events/tenant/metadata vs /events/tenant-metadata in your tenant spec
+# Confirm /firework/v4/events/tenant/metadata vs /events/tenant-metadata in your tenant spec
+EVENT_TENANT_METADATA_ENDPOINT = "/firework/v4/events/tenant/metadata"
 EXPLAIN_IDENTIFIER_ENDPOINT = "/events/explain-identifier"
 
 # Management API - Identifiers
@@ -4300,17 +4301,17 @@ def common_presentation_lines(event: dict[str, Any]) -> list[str]:
     severity_name = str(event.get("severity") or "").strip().lower()
     severity_label = ALERT_SEVERITY.get(severity_name, severity_name)
     lines: list[str] = []
-    # title = meaningful_text(event.get("flare_event_title"))
-    # if not title:
-    #     title = event_type_title(event_type, data, raw_feed)
-    # if title and title != "Flare event":
-    #     lines.append(title)
-    #     lines.append("")
-    # elif title and (event_type or data):
-    #     lines.append(title)
-    #     lines.append("")
+    title = meaningful_text(event.get("flare_event_title"))
+    if not title:
+        title = event_type_title(event_type, data, raw_feed)
+    if title and title != "Flare event":
+        lines.append(title)
+        lines.append("")
+    elif title and (event_type or data):
+        lines.append(title)
+        lines.append("")
     append_label_line(lines, "Severity", severity_label)
-    # append_label_line(lines, "Status", event.get("flare_event_status") or flare_event_status_value(event, raw_feed))
+    append_label_line(lines, "Status", event.get("flare_event_status") or flare_event_status_value(event, raw_feed))
     append_label_line(lines, "Matched date", event.get("matched_at") or event.get("flare_matched_at"))
     identifiers = string_list(event.get("identifier_names"))
     if not identifiers and meaningful_text(event.get("flare_identifier_names")):
@@ -4507,9 +4508,9 @@ def dap_issue_summary_description(event: dict[str, Any]) -> str:
     append_label_line(header, "Event type", event_type)
     append_label_line(header, "Instance", event.get("flare_instance_tag"))
     sections.append("\n".join(header + [""] + summary))
-    # if event_id:
-    #     sections.append(event_id_sentence(event_id, event_type, severity_name))
-    # return "\n\n".join(sections)
+    if event_id:
+        sections.append(event_id_sentence(event_id, event_type, severity_name))
+    return "\n\n".join(sections)
 
 
 def dap_issue_description(event: dict[str, Any]) -> str:

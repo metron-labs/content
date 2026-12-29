@@ -43,6 +43,8 @@ def test_search_by_status_rejects_other_statuses():
 
 def test_search_by_status_reports_an_incomplete_search_when_max_pages_is_reached():
     client = FakeClient({None: {"items": [_item("a")], "next": "c1"}, "c1": {"items": [_item("b")], "next": "c2"}})
-    result = flare_search_events_by_status_command(client, {}, {"status": "ignored", "from": "2026-01-01T00:00:00Z", "max_pages": "2"})
+    result = flare_search_events_by_status_command(
+        client, {}, {"status": "ignored", "from": "2026-01-01T00:00:00Z", "max_pages": "2"}
+    )
     assert result.outputs["Complete"] is False
     assert result.outputs["UIDs"] == ["a", "b"]

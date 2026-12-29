@@ -130,8 +130,7 @@ def test_dap_layout_and_typed_enrichment_field_specs_match_packaged_content():
     assert {"flare-dap-overview", "flare-dap-identifier", "flare-dap-event", "flare-dap-metadata"} <= core_section_ids
 
     packaged_cli_names = {
-        json.loads(path.read_text()).get("cliName")
-        for path in (pack_dir / "IncidentFields").glob("incidentfield-Flare_*.json")
+        json.loads(path.read_text()).get("cliName") for path in (pack_dir / "IncidentFields").glob("incidentfield-Flare_*.json")
     }
     assert len(DAP_TYPED_ENRICHMENT_FIELD_SPECS) > 0
     for cli_name, event_key in DAP_TYPED_ENRICHMENT_FIELD_SPECS:
@@ -194,8 +193,7 @@ def test_phase3_layout_incident_type_and_enrichment_parity():
         assert "hideWhenEmpty" not in sec
 
     packaged_cli = {
-        json.loads(path.read_text()).get("cliName")
-        for path in (pack_dir / "IncidentFields").glob("incidentfield-Flare_*.json")
+        json.loads(path.read_text()).get("cliName") for path in (pack_dir / "IncidentFields").glob("incidentfield-Flare_*.json")
     }
     flare_layout_fields = {f for f in layout_fields if f.startswith("flare")}
     assert flare_layout_fields == packaged_cli
@@ -441,9 +439,7 @@ def _sample_payloads() -> dict[str, dict]:
                 "country_code": "US",
                 "os": "Windows 10",
             },
-            "credentials": [
-                {"url": "https://portal.example", "username": "alice", "password": "p@ss", "application": "Chrome"}
-            ],
+            "credentials": [{"url": "https://portal.example", "username": "alice", "password": "p@ss", "application": "Chrome"}],
             "cookies": [{"host_key": ".example.com", "name": "sid", "value": "xyz", "expires_utc": "2027-01-01"}],
         },
         "bot": {
